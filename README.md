@@ -1,0 +1,58 @@
+![DX-Ball RE](images/logo.png)
+
+# DX-Ball RE
+
+DX-Ball (1996–1998, Michael P. Welch) on today's PCs. The game's machine code was translated to C and rebuilt for
+Windows and macOS, so it runs natively without DirectX 5 or compatibility tricks. It plays exactly like version 1.09.
+
+![Title screen](images/intro.png)
+
+## What it adds
+
+- **Sharp scaling** to any window size or full screen, with optional side decorations for wide screens.
+- **CRT filter** (scanlines, curved glass, glow). When it is on, the music and sound go through an old TV speaker too.
+- **Settings screen** before the game: display, language, side decorations, CRT, pause menu, sound and music volume.
+- **Pause menu** on Esc or right click: continue, save and quit, main menu, quit.
+- **Continue** from the level where you saved and quit.
+- **Steady 60 frames** on fast screens, as the game expects.
+- **Turkish translation** of every screen, with Turkish letters in the game's own fonts.
+
+![Turkish](images/intro-tr.png)
+
+| | |
+| --- | --- |
+| ![Settings](images/settings.png) | ![Main menu](images/menu.png) |
+| ![Playing](images/game.png) | ![CRT filter](images/crt.png) |
+
+## How to play
+
+**There are no game files in this download.** You bring your own copy of DX-Ball 1.07 or 1.09, whichever you have:
+
+- the folder where DX-Ball is installed,
+- a `.zip` of that folder,
+- or the original setup file `dxball19.exe`, or the `dxball.zip` that holds it. Version 1.09 is free on the
+  [Internet Archive](https://archive.org/details/DX-Ball_game). The setup file is opened, never run.
+
+**With [RecompLauncher](https://recomplauncher.com):** add this page's address with **Add a Recomp**, point it at your copy, press Play.
+
+**By hand (Windows):**
+
+1. Download `DX-Ball-RE-…-windows-x64.zip` from [Releases](https://github.com/miasimbilir/dxball-re/releases) and unpack it anywhere.
+2. Start `dxball.exe` and choose the folder of your DX-Ball when it asks. Or run once
+   `dxball.exe --prepare --game=<your copy>` to copy the game's files next to the program.
+
+The Turkish fonts and pictures are made from your copy the first time you play, so none of the game's pictures are in the download.
+
+## Good to know
+
+- Windows 10 or 11 (64-bit). A macOS build (Apple silicon) is being tested.
+- Your copy is only read, never changed. With RecompLauncher everything goes in the `recompdata` folder next to the program.
+- Music: with the CRT filter off, the music plays through your system's MIDI synthesizer like in 1996. With it on, it is played by
+  [TinySoundFont](https://github.com/schellingb/TinySoundFont) with the [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) sound bank.
+
+## Thanks
+
+- **Michael P. Welch** for DX-Ball, and **Seumas McNally** for its 3D graphics.
+- [SDL3](https://libsdl.org) (zlib), TinySoundFont by Bernhard Schelling (MIT), GeneralUser GS by S. Christian Collins. Their licenses are in the download.
+
+Recomp and Turkish translation: MiAsimBilir. DX-Ball © 1996–1998 Michael P. Welch. This is a fan project and is not affiliated with the author.
