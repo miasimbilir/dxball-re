@@ -1,0 +1,9 @@
+build/
+build-mac/
+indirilen/
+recompdata/
+yerel/
+paket/cikti/
+ucuncu/sdl3/
+ucuncu/generaluser-gs/*.sf2
+__pycache__/

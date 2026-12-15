@@ -52,6 +52,14 @@ The Turkish fonts and pictures are made from your copy the first time you play, 
 - Music: with the CRT filter off, the music plays through your system's MIDI synthesizer like in 1996. With it on, it is played by
   [TinySoundFont](https://github.com/schellingb/TinySoundFont) with the [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) sound bank.
 
+## Source and license
+
+The full source is here; see [BUILDING.md](BUILDING.md). The game logic in `src/oyun/p1_…p7_` is DX-Ball 1.09's own code,
+translated to C: it is Michael P. Welch's work and is shared only so the recomp can be built, studied and fixed. The
+game's data (pictures, sounds, music, levels, the tables and texts inside `DXBALL.EXE`) is never in this repository:
+the program reads it from your copy. Everything else (the SDL3 platform layer in `src/plat`, the additions `ek_*`, the
+tools in `araclar` and the art in `paket`) is ours and under the [MIT License](LICENSE).
+
 ## Thanks
 
 - **Michael P. Welch** for DX-Ball, and **Seumas McNally** for its 3D graphics.

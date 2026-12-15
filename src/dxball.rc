@@ -1,0 +1,34 @@
+// Windows sürüm bilgisi ve simge (VirusTotal'da sürüm bilgisi olmayan exe'ler daha çok işaretleniyor)
+#include <winver.h>
+#include "oyun/surum.h"
+
+1 ICON "../paket/simge.ico"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION     DXB_SURUM_SAYI
+ PRODUCTVERSION  DXB_SURUM_SAYI
+ FILEFLAGSMASK   0x3fL
+ FILEFLAGS       0x0L
+ FILEOS          VOS_NT_WINDOWS32
+ FILETYPE        VFT_APP
+ FILESUBTYPE     0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "miasimbilir"
+            VALUE "FileDescription",  "DX-Ball RE"
+            VALUE "FileVersion",      DXB_SURUM
+            VALUE "InternalName",     "dxball"
+            VALUE "LegalCopyright",   "Recomp: MiAsimBilir. DX-Ball (c) 1996-1998 Michael P. Welch"
+            VALUE "OriginalFilename", "dxball.exe"
+            VALUE "ProductName",      "DX-Ball RE"
+            VALUE "ProductVersion",   DXB_SURUM
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
