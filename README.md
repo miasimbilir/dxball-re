@@ -35,6 +35,8 @@ Windows and macOS, so it runs natively without DirectX 5 or compatibility tricks
 
 **With [RecompLauncher](https://recomplauncher.com):** add this page's address with **Add a Recomp**, point it at your copy, press Play.
 
+**By hand on a Mac:** download `DX-Ball-RE-…-macos-arm64.zip`, unpack it, open **DX-Ball RE** and choose the folder of your DX-Ball when it asks.
+
 **By hand (Windows):**
 
 1. Download `DX-Ball-RE-…-windows-x64.zip` from [Releases](https://github.com/miasimbilir/dxball-re/releases) and unpack it anywhere.
@@ -45,7 +47,7 @@ The Turkish fonts and pictures are made from your copy the first time you play, 
 
 ## Good to know
 
-- Windows 10 or 11 (64-bit). A macOS build (Apple silicon) is being tested.
+- Windows 10 or 11 (64-bit), or macOS on Apple silicon. The Mac app isn't signed by Apple: the first time, right-click it and choose Open.
 - Your copy is only read, never changed. With RecompLauncher everything goes in the `recompdata` folder next to the program.
 - Music: with the CRT filter off, the music plays through your system's MIDI synthesizer like in 1996. With it on, it is played by
   [TinySoundFont](https://github.com/schellingb/TinySoundFont) with the [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) sound bank.
