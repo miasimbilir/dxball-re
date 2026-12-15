@@ -1,4 +1,4 @@
-![DX-Ball RE](images/logo.png)
+![DX-Ball RE](images/banner.png)
 
 # DX-Ball RE
 
