@@ -19,7 +19,7 @@ void ayarlar_oku(Ayarlar *a)
 {
     a->tam_ekran = 1; a->turkce = 1; a->yan = YAN_BANTLAR; a->esc = 1;
     a->crt = 0; a->ses = 10; a->muzik = 10; a->sentez = 0; a->tv_ses = 0;
-    FILE *f = plat_fopen_save("ayarlar.ini", "rb");
+    FILE *f = plat_fopen_save("settings.ini", "rb");
     if (!f) return;
     char satir[128];
     while (fgets(satir, sizeof satir, f)) {
@@ -37,7 +37,7 @@ void ayarlar_oku(Ayarlar *a)
 
 void ayarlar_yaz(const Ayarlar *a)
 {
-    FILE *f = plat_fopen_save("ayarlar.ini", "wb");
+    FILE *f = plat_fopen_save("settings.ini", "wb");
     if (!f) return;
     fprintf(f, "# DX-Ball recomp ayarlari\ntam_ekran=%d\nturkce=%d\nyan=%d\nesc=%d\ncrt=%d\nses=%d\nmuzik=%d\n",
             a->tam_ekran, a->turkce, a->yan, a->esc, a->crt, a->ses, a->muzik);

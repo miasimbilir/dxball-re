@@ -402,6 +402,18 @@ const char *veri_dizini(void)
     return v[0] ? v : NULL;
 }
 
+/* {data}/saves (0.1.0'daki Türkçe adlı {data}/kayit varsa taşınır) */
+const char *veri_kayit_dizini(void)
+{
+    static char k[1100];
+    const char *v = veri_dizini();
+    if (!v) return NULL;
+    SDL_snprintf(k, sizeof k, "%s/saves", v);
+    char eski[1100]; SDL_snprintf(eski, sizeof eski, "%s/kayit", v);
+    if (SDL_GetPathInfo(eski, NULL) && !SDL_GetPathInfo(k, NULL)) SDL_RenamePath(eski, k);
+    return k;
+}
+
 /* ------------------------------------------------------------ girdi okuma */
 /* girdiyi oku: tamam 0, -1 tanınmadı (neden'e yazılır) */
 static int girdi_oku(const char *yol, char *neden, size_t nn)

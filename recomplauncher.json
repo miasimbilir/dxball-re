@@ -9,36 +9,80 @@
       "label": "Your DX-Ball 1.07 or 1.09: the game folder, its .zip, or the original dxball19.exe setup file.",
       "help": "The setup file is opened, never run. Version 1.09 is free on the Internet Archive (DX-Ball_game).",
       "formats": [
-        { "type": "file", "extensions": ["exe", "zip"] },
-        { "type": "folder" }
+        {
+          "type": "file",
+          "extensions": [
+            "exe",
+            "zip"
+          ]
+        },
+        {
+          "type": "folder"
+        }
       ],
       "dumps": [
-        { "name": "DX-Ball 1.09 setup (dxball19.exe)", "size": 840345, "crc32": "cac1aa95" },
-        { "name": "DX-Ball 1.09 (Internet Archive dxball.zip)", "size": 826935, "crc32": "750364a9" }
+        {
+          "name": "DX-Ball 1.09 setup (dxball19.exe)",
+          "size": 840345,
+          "crc32": "cac1aa95"
+        },
+        {
+          "name": "DX-Ball 1.09 (Internet Archive dxball.zip)",
+          "size": 826935,
+          "crc32": "750364a9"
+        }
       ]
     }
   ],
   "start": {
-    "program": ["dxball.exe"]
+    "program": [
+      "dxball.exe",
+      "DX-Ball RE.app"
+    ]
   },
   "prepare": {
-    "program": ["dxball.exe"],
-    "args": ["--prepare", "--game={input:game}"],
+    "program": [
+      "dxball.exe",
+      "DX-Ball RE.app"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
     "label": "DX-Ball's files, copied from your copy",
-    "done": ["{data}/game/DXBALL.EXE"],
+    "done": [
+      "{data}/game/DXBALL.EXE"
+    ],
     "keeps_copy": true
   },
   "system": {
-    "windows": { "version": "10" }
+    "windows": {
+      "version": "10"
+    },
+    "macos": {
+      "version": "11"
+    }
   },
   "saves": [
-    "{data}/kayit/score.dat",
-    "{data}/kayit/devam.ini",
-    "{data}/kayit/ayarlar.ini"
+    "{data}/saves/score.dat",
+    "{data}/saves/continue.ini",
+    "{data}/saves/settings.ini"
   ],
   "folders": {
-    "game": [ { "path": "{data}/game" } ],
-    "logs": [ { "path": "{data}" } ],
-    "saves": [ { "path": "{data}/kayit" } ]
+    "game": [
+      {
+        "path": "{data}/game"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ]
   }
 }

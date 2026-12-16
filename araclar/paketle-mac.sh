@@ -8,7 +8,8 @@
 # SDL_GetBasePath paket içinde Contents/Resources/ döndürür: program "tr" ve ses bankasını orada bulur.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SURUM="${SURUM:-$(sed -n 's/^#define DXB_SURUM *"\(.*\)"/\1/p' src/oyun/surum.h)}"   # tek kaynak: src/oyun/surum.h
+SURUM="${SURUM:-$(tr -d '\r' < src/oyun/surum.h | sed -n 's/^#define DXB_SURUM *"\([^"]*\)".*/\1/p')}"   # tek kaynak: src/oyun/surum.h (CRLF olabilir: \r atılır)
+case "$SURUM" in ''|*[!0-9.]*) echo "Sürüm okunamadı ya da geçersiz: '$SURUM'"; exit 1 ;; esac
 B=build-mac
 APP="$B/DX-Ball RE.app"
 C="$APP/Contents"
@@ -93,5 +94,10 @@ echo "Tamam: $APP  (açmak için: open "$APP")"
 # Yayın zip'i: __MACOSX/._* (com.apple.provenance) kayıtları girmesin diye --norsrc --noextattr (Mac dönüş 12)
 ZIP="$B/DX-Ball-RE-$SURUM-macos-arm64.zip"
 rm -f "$ZIP"
-ditto -c -k --norsrc --noextattr --keepParent "$APP" "$ZIP"
+# RecompLauncher: zip'in kökünde .app ve yanında recomplauncher.json (DEVELOPERS.md)
+SAH=$(mktemp -d)
+ditto --norsrc --noextattr "$APP" "$SAH/$(basename "$APP")"
+cp paket/windows/recomplauncher.json "$SAH/"
+ditto -c -k --norsrc --noextattr "$SAH" "$ZIP"
+rm -rf "$SAH"
 shasum -a 256 "$ZIP"

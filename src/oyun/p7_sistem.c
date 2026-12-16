@@ -1147,9 +1147,12 @@ int main(int argc, char **argv)
         if (r >= 0) return r;
     }
     if (veri_dizini() && !getenv("DXB_KAYIT_DIZIN")) {   /* {data} varsa kayıtlar oraya (launcher kuralı) */
-        char k[1100]; snprintf(k, sizeof k, "%s/kayit", veri_dizini());
-        plat_set_kayit_dizini(k);
+        plat_set_kayit_dizini(veri_kayit_dizini());
     }
+    /* 0.1.0'daki Türkçe kayıt adlarını İngilizceye taşı (global sürüm, Launcher kayıt listesi) */
+    plat_save_tasi("ayarlar.ini", "settings.ini");
+    plat_save_tasi("devam.ini", "continue.ini");
+    plat_save_tasi("oyun_yolu.txt", "game_path.txt");
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--pencere") == 0)
             pencere = 1;
@@ -1194,8 +1197,8 @@ int main(int argc, char **argv)
             strcpy(dizin, ".");
             bulundu = p7_oyun_exe_bul(dizin, exe, sizeof exe);
         }
-        if (!bulundu) {   /* daha önce seçilmiş oyun klasörü (kayıt klasöründe oyun_yolu.txt) */
-            FILE *f = plat_fopen_save("oyun_yolu.txt", "r");
+        if (!bulundu) {   /* daha önce seçilmiş oyun klasörü (kayıt klasöründe game_path.txt) */
+            FILE *f = plat_fopen_save("game_path.txt", "r");
             if (f) {
                 if (fgets(dizin, sizeof dizin, f)) {
                     dizin[strcspn(dizin, "\r\n")] = 0;
@@ -1218,7 +1221,7 @@ int main(int argc, char **argv)
                             "DXBALL.EXE was not found in that folder. Please try again.";
             }
             if (bulundu) {
-                FILE *f = plat_fopen_save("oyun_yolu.txt", "w");
+                FILE *f = plat_fopen_save("game_path.txt", "w");
                 if (f) { fprintf(f, "%s\n", dizin); fclose(f); }
             }
         }
@@ -1257,7 +1260,7 @@ int main(int argc, char **argv)
             char m[1600];
             snprintf(m, sizeof m, "%s\n%s\n\nBu program DX-Ball 1.07 ya da 1.09 ile çalışır.\n"
                                   "This program works with DX-Ball 1.07 or 1.09.", exe, mem_error());
-            plat_save_sil("oyun_yolu.txt");   /* sonraki açılışta yeniden sorulsun */
+            plat_save_sil("game_path.txt");   /* sonraki açılışta yeniden sorulsun */
             plat_mesaj("DX-Ball RE", m, 1);
         }
         return 1;

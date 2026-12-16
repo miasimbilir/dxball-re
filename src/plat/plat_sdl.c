@@ -690,7 +690,7 @@ static void kayit_dizini_hazirla(void)
     }
 }
 
-/* RecompLauncher / taşınabilir kip: kayıtlar {data}/kayit altında (plat_init'ten önce çağrılmalı) */
+/* RecompLauncher / taşınabilir kip: kayıtlar {data}/saves altında (plat_init'ten önce çağrılmalı) */
 void plat_set_kayit_dizini(const char *dizin)
 {
     if (!dizin || !*dizin) return;
@@ -699,6 +699,17 @@ void plat_set_kayit_dizini(const char *dizin)
     SDL_free(g_save);
     g_save = (char *)SDL_malloc(n + 2);
     SDL_snprintf(g_save, n + 2, "%s/", dizin);
+}
+
+/* kayıt klasöründe eski adlı dosyayı yeni ada taşır (yeni yoksa) */
+void plat_save_tasi(const char *eski, const char *yeni)
+{
+    char e[1024], y[1024];
+    kayit_dizini_hazirla();
+    if (!g_save || !resolve(g_save, eski, e, sizeof e)) return;
+    if (resolve(g_save, yeni, y, sizeof y)) return;
+    SDL_snprintf(y, sizeof y, "%s%s", g_save, yeni);
+    SDL_RenamePath(e, y);
 }
 
 const char *plat_kayit_dizini(void) { kayit_dizini_hazirla(); return g_save; }

@@ -166,6 +166,7 @@ void *plat_load_file(const char *name, size_t *size);   /* free() ile bırakıl�
 /* Kayıt dosyaları (score.dat gibi) için yazılabilir klasör */
 FILE *plat_fopen_save(const char *name, const char *mode);
 void  plat_save_sil(const char *name);                  /* kayıt klasöründeki dosyayı siler */
+void plat_save_tasi(const char *eski, const char *yeni);   /* kayıt dosyasını yeniden adlandır (yeni yoksa) */
 void plat_set_kayit_dizini(const char *dizin);         /* kayıt klasörünü ayarla (RecompLauncher {data}) */
 const char *plat_kayit_dizini(void);                    /* kayıt klasörü, sonunda ayırıcıyla (yoksa NULL) */
 

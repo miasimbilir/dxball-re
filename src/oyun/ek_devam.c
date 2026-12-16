@@ -9,7 +9,7 @@
 #include "oyun.h"
 #include "ek_devam.h"
 
-#define DOSYA "devam.ini"
+#define DOSYA "continue.ini"   /* 0.1.0'da devam.ini (açılışta taşınır) */
 
 static int g_bekleyen;     /* açılış ekranında "devam et" seçildi: ilk yeni oyunda uygula */
 
