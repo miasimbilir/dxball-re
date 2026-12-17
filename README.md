@@ -61,8 +61,8 @@ The translated fonts and pictures are made from your copy the first time you pla
 
 The full source is here; see [BUILDING.md](BUILDING.md). The game logic in `src/oyun/p1_…p7_` is DX-Ball 1.09's own code,
 translated to C: it is Michael P. Welch's work and is shared only so the recomp can be built, studied and fixed. The
-game's data (pictures, sounds, music, levels, the tables and texts inside `DXBALL.EXE`) is never in this repository:
-the program reads it from your copy. Everything else (the SDL3 platform layer in `src/plat`, the additions `ek_*`, the
+game's data (pictures, sounds, music, levels, the tables and texts inside `DXBALL.EXE`) is never in this repository
+(the banner at the top is DX-Ball's own title logo, shown only to name the game): the program reads it from your copy. Everything else (the SDL3 platform layer in `src/plat`, the additions `ek_*`, the
 tools in `araclar` and the art in `paket`) is ours and under the [MIT License](LICENSE).
 
 ## Thanks
