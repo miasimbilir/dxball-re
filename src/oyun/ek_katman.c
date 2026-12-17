@@ -1,8 +1,10 @@
-/* Türkçe katmanın kurulumu: pakete oyundan türeyen dosya konmaz (bkz. araclar/katman_fark.py). */
+/* Çeviri katmanlarının (tr, fr, es) kurulumu: pakete oyundan türeyen dosya konmaz (bkz. araclar/katman_fark.py). */
 #include "ek_katman.h"
 #include "mem.h"
 #include "plat.h"
 #include "katman_fark.h"
+#include "katman_fark_fr.h"
+#include "katman_fark_es.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,10 +64,11 @@ static int kopyala(const char *kaynak_dizin, const char *hedef_dizin, const char
     return ok;
 }
 
-const char *katman_hazirla(const char *paket_katman, const char *oyun_dizini)
+const char *katman_hazirla(const char *dil, const char *paket_katman, const char *oyun_dizini)
 {
-    static char hedef[1100];
-    const unsigned char *p = KATMAN_FARK;
+    static char hedefler[4][1100]; static int sira;
+    char *hedef = hedefler[sira++ % 4];
+    const unsigned char *p = !strcmp(dil, "fr") ? KATMAN_FARK_FR : !strcmp(dil, "es") ? KATMAN_FARK_ES : KATMAN_FARK;
     int sayi = *p++;
 
     /* 1) paketteki klasör tam mı (proje düzeni: ceviri/veri hazır dosyalarla) */
@@ -81,10 +84,10 @@ const char *katman_hazirla(const char *paket_katman, const char *oyun_dizini)
         if (tam) return paket_katman;
     }
 
-    /* 2) kayıt klasöründe "tr" altına kur */
+    /* 2) kayıt klasöründe dilin kodu ("tr", "fr", "es") altına kur */
     const char *kd = plat_kayit_dizini();
     if (!kd) return NULL;
-    snprintf(hedef, sizeof hedef, "%str", kd);
+    snprintf(hedef, sizeof hedefler[0], "%s%s", kd, dil);
     SDL_CreateDirectory(hedef);
     if (!kopyala(paket_katman, hedef, "METINLER.TXT")) return NULL;
 
@@ -115,7 +118,7 @@ const char *katman_hazirla(const char *paket_katman, const char *oyun_dizini)
             free(dst);
         }
         free(src);
-        if (!kuruldu) { eksik++; fprintf(stderr, "DX-Ball: Türkçe katman: %s kurulamadı (oyun dosyası tanınmadı)\n", ad); }
+        if (!kuruldu) { eksik++; fprintf(stderr, "DX-Ball: %s katmanı: %s kurulamadı (oyun dosyası tanınmadı)\n", dil, ad); }
     }
     /* Eksik dosya olsa da katman kullanılır: o dosya için oyunun özgünü görünür (Türkçe harfler eksik kalabilir). */
     (void)eksik;

@@ -44,6 +44,7 @@ install_name_tool -add_rpath "@executable_path/../Frameworks" "$C/MacOS/dxball" 
 # Oyundan türeyen yazı tipi/resimler pakete girmez: ilk açılışta oyuncunun dosyalarından kurulur (ek_katman.c)
 mkdir -p "$C/Resources/tr"
 cp ceviri/veri/METINLER.TXT "$C/Resources/tr/"
+for d in fr es; do mkdir -p "$C/Resources/$d"; cp ceviri/diller/$d/METINLER.TXT "$C/Resources/$d/"; done
 cp ucuncu/generaluser-gs/GeneralUser-GS.sf2 "$C/Resources/"
 cp paket/lisanslar/*.txt "$C/Resources/Lisanslar/"
 [ -f ucuncu/sdl3-LICENSE.txt ] && cp ucuncu/sdl3-LICENSE.txt "$C/Resources/Lisanslar/SDL3-zlib.txt" || \

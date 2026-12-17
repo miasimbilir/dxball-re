@@ -1,7 +1,7 @@
 /*
  * Ek özellik (özgünde yok): açılış ayar ekranı.
  *
- * Oyun başlamadan önce gösterilir: görüntü (tam ekran / pencere), dil (Türkçe / özgün),
+ * Oyun başlamadan önce gösterilir: görüntü (tam ekran / pencere), dil (özgün İngilizce, Türkçe, Fransızca, İspanyolca),
  * geniş ekran yan süsü (renk bantları / yansıma / kapalı), Esc menüsü (açık / özgün).
  * Ayarlar kayıt klasöründeki ayarlar.ini'ye yazılır; oyun her açılışta onlarla başlar.
  *
@@ -11,13 +11,31 @@
 #include "oyun.h"
 #include "ek_baslangic.h"
 #include "ek_devam.h"
+#include <SDL3/SDL.h>
 #include <math.h>
 
 /* ------------------------------------------------------------------ ayar dosyası */
 
+const char *const DIL_KOD[DIL_SAY] = { "en", "tr", "fr", "es" };
+
+/* İşletim sisteminin tercih ettiği diller sırayla denenir; desteklenen ilk dil seçilir, hiçbiri yoksa özgün İngilizce. */
+static int sistem_dili(void)
+{
+    int n = 0, dil = DIL_EN;
+    SDL_Locale **l = SDL_GetPreferredLocales(&n);
+    for (int i = 0; l && i < n; i++) {
+        int k;
+        for (k = 0; k < DIL_SAY; k++)
+            if (l[i]->language && !SDL_strncasecmp(l[i]->language, DIL_KOD[k], 2)) break;
+        if (k < DIL_SAY) { dil = k; break; }
+    }
+    SDL_free(l);
+    return dil;
+}
+
 void ayarlar_oku(Ayarlar *a)
 {
-    a->tam_ekran = 1; a->turkce = 1; a->yan = YAN_BANTLAR; a->esc = 1;
+    a->tam_ekran = 1; a->dil = sistem_dili(); a->dil_oto = 1; a->yan = YAN_BANTLAR; a->esc = 1;
     a->crt = 0; a->ses = 10; a->muzik = 10; a->sentez = 0; a->tv_ses = 0;
     FILE *f = plat_fopen_save("settings.ini", "rb");
     if (!f) return;
@@ -25,7 +43,12 @@ void ayarlar_oku(Ayarlar *a)
     while (fgets(satir, sizeof satir, f)) {
         int v;
         if (sscanf(satir, "tam_ekran=%d", &v) == 1) a->tam_ekran = v != 0;
-        else if (sscanf(satir, "turkce=%d", &v) == 1) a->turkce = v != 0;
+        else if (sscanf(satir, "turkce=%d", &v) == 1) { a->dil = v ? DIL_TR : DIL_EN; a->dil_oto = 0; }   /* 0.1.1 ve öncesi */
+        else if (!strncmp(satir, "dil=auto", 8)) { a->dil = sistem_dili(); a->dil_oto = 1; }
+        else if (!strncmp(satir, "dil=", 4)) {
+            for (int k = 0; k < DIL_SAY; k++)
+                if (!strncmp(satir + 4, DIL_KOD[k], 2)) { a->dil = k; a->dil_oto = 0; }
+        }
         else if (sscanf(satir, "yan=%d", &v) == 1 && v >= 0 && v <= 2) a->yan = v;
         else if (sscanf(satir, "esc=%d", &v) == 1) a->esc = v != 0;
         else if (sscanf(satir, "crt=%d", &v) == 1) a->crt = v != 0;
@@ -39,8 +62,8 @@ void ayarlar_yaz(const Ayarlar *a)
 {
     FILE *f = plat_fopen_save("settings.ini", "wb");
     if (!f) return;
-    fprintf(f, "# DX-Ball recomp ayarlari\ntam_ekran=%d\nturkce=%d\nyan=%d\nesc=%d\ncrt=%d\nses=%d\nmuzik=%d\n",
-            a->tam_ekran, a->turkce, a->yan, a->esc, a->crt, a->ses, a->muzik);
+    fprintf(f, "# DX-Ball recomp ayarlari\ntam_ekran=%d\ndil=%s\nyan=%d\nesc=%d\ncrt=%d\nses=%d\nmuzik=%d\n",
+            a->tam_ekran, a->dil_oto ? "auto" : DIL_KOD[a->dil], a->yan, a->esc, a->crt, a->ses, a->muzik);
     fclose(f);
 }
 
@@ -88,28 +111,58 @@ static void bantlar(uint32_t *buf, float t)
     }
 }
 
-static const char *etiket(int i, int tr)
-{
-    static const char *t[AYAR_SAY] = { "GÖRÜNTÜ:", "DİL:", "YAN SÜS:", "CRT FİLTRESİ:", "ESC MENÜSÜ:", "SES:", "MÜZİK:" };
-    static const char *e[AYAR_SAY] = { "DISPLAY:", "LANGUAGE:", "SIDES:", "CRT FILTER:", "ESC MENU:", "SOUND:", "MUSIC:" };
-    return tr ? T(t[i]) : e[i];
-}
+/* Açılış ekranının metinleri, dil başına (UTF-8; yazı tipi koduna T() çevirir) */
+typedef struct {
+    const char *etiket[AYAR_SAY];
+    const char *pencere[2], *dil, *yan[3], *crt[2], *esc[2], *kapali;
+    const char *ayarlar, *devam, *basla, *cikis, *imza, *ipucu;
+} Metinler;
 
-static const char *deger(int i, const Ayarlar *a, int tr)
+static const Metinler M[DIL_SAY] = {
+    {   { "DISPLAY:", "LANGUAGE:", "SIDES:", "CRT FILTER:", "ESC MENU:", "SOUND:", "MUSIC:" },
+        { "WINDOW", "FULLSCREEN" }, "ENGLISH", { "OFF", "COPPER BARS", "AMBIENT" }, { "OFF", "ON" }, { "ORIGINAL", "ON" }, "OFF",
+        "SETTINGS", "CONTINUE - LEVEL %d", "START GAME", "QUIT", "Recomp: MiAsimBilir", "Mouse or arrow keys, Enter" },
+    {   { "GÖRÜNTÜ:", "DİL:", "YAN SÜS:", "CRT FİLTRESİ:", "ESC MENÜSÜ:", "SES:", "MÜZİK:" },
+        { "PENCERE", "TAM EKRAN" }, "TÜRKÇE", { "KAPALI", "RENK BANTLARI", "YANSIMA" }, { "KAPALI", "AÇIK" }, { "ORİJİNAL", "AÇIK" }, "KAPALI",
+        "AYARLAR", "DEVAM ET - BÖLÜM %d", "OYUNA BAŞLA", "ÇIKIŞ", "Recomp & Çeviri: MiAsimBilir", "Fare ya da yön tuşları, Enter" },
+    {   { "AFFICHAGE :", "LANGUE :", "BORDURES :", "FILTRE CRT :", "MENU ÉCHAP :", "SON :", "MUSIQUE :" },
+        { "FENÊTRE", "PLEIN ÉCRAN" }, "FRANÇAIS", { "AUCUNE", "BANDES COPPER", "REFLET" }, { "NON", "OUI" }, { "ORIGINAL", "ACTIVÉ" }, "COUPÉ",
+        "RÉGLAGES", "CONTINUER - NIVEAU %d", "COMMENCER", "QUITTER", "Recomp et traduction : MiAsimBilir", "Souris ou flèches, Entrée" },
+    {   { "PANTALLA:", "IDIOMA:", "BORDES:", "FILTRO CRT:", "MENÚ ESC:", "SONIDO:", "MÚSICA:" },
+        { "VENTANA", "PANTALLA COMPLETA" }, "ESPAÑOL", { "NO", "BANDAS COPPER", "REFLEJO" }, { "NO", "SÍ" }, { "ORIGINAL", "ACTIVADO" }, "APAGADO",
+        "AJUSTES", "CONTINUAR - NIVEL %d", "EMPEZAR", "SALIR", "Recomp y traducción: MiAsimBilir", "Ratón o flechas, Intro" },
+};
+
+/* İngilizce metinler olduğu gibi (özgün yazı tipi), ötekiler yazı tipi koduna çevrilir */
+static const char *M_(int dil, const char *u) { return dil == DIL_EN ? u : T(u); }
+
+static const char *etiket(int i, int dil) { return M_(dil, M[dil].etiket[i]); }
+
+static const char *deger(int i, const Ayarlar *a, int dil)
 {
-    static const char *tt[5][3] = { {"PENCERE", "TAM EKRAN"}, {"ORİJİNAL", "TÜRKÇE"},
-                                    {"KAPALI", "RENK BANTLARI", "YANSIMA"}, {"KAPALI", "AÇIK"}, {"ORİJİNAL", "AÇIK"} };
-    static const char *ee[5][3] = { {"WINDOW", "FULLSCREEN"}, {"ORIGINAL", "TURKISH"},
-                                    {"OFF", "COPPER BARS", "AMBIENT"}, {"OFF", "ON"}, {"ORIGINAL", "ON"} };
+    const Metinler *m = &M[dil];
     if (i >= 5) {                                   /* ses / müzik: 0 KAPALI, 1..10 sayı */
         static char b[2][16];
         int v = i == 5 ? a->ses : a->muzik;
-        if (v == 0) return tr ? T("KAPALI") : "OFF";
+        if (v == 0) return M_(dil, m->kapali);
         snprintf(b[i - 5], sizeof b[0], "%d", v);
         return b[i - 5];
     }
-    int v = i == 0 ? a->tam_ekran : i == 1 ? a->turkce : i == 2 ? a->yan : i == 3 ? a->crt : a->esc;
-    return tr ? T(tt[i][v]) : ee[i][v];
+    switch (i) {
+    case 0: return M_(dil, m->pencere[a->tam_ekran]);
+    case 1: return M_(dil, m->dil);
+    case 2: return M_(dil, m->yan[a->yan]);
+    case 3: return M_(dil, m->crt[a->crt]);
+    default: return M_(dil, m->esc[a->esc]);
+    }
+}
+
+static void dil_bayragi(uint32_t *buf, int dil, int x, int y)
+{
+    if (dil == DIL_TR) bayrak_ciz(buf, x, y);
+    else if (dil == DIL_FR) bayrak_fransa_ciz(buf, x, y);
+    else if (dil == DIL_ES) bayrak_ispanya_ciz(buf, x, y);
+    else bayrak_abd_ciz(buf, x, y);
 }
 
 static void duzey_degistir(int *v, int yon)
@@ -119,11 +172,17 @@ static void duzey_degistir(int *v, int yon)
     if (*v > 10) *v = 10;
 }
 
-static void degistir(Ayarlar *a, int i, int yon, int katman_var)
+static void degistir(Ayarlar *a, int i, int yon, const int *dil_var)
 {
     switch (i) {
     case 0: a->tam_ekran = !a->tam_ekran; plat_set_fullscreen(a->tam_ekran); break;
-    case 1: if (katman_var) a->turkce = !a->turkce; break;
+    case 1:   /* kurulabilen diller arasında döner; oyuncu seçince sistem dili artık izlenmez */
+        a->dil_oto = 0;
+        for (int k = 0; k < DIL_SAY; k++) {
+            a->dil = (a->dil + (yon < 0 ? DIL_SAY - 1 : 1)) % DIL_SAY;
+            if (dil_var[a->dil]) break;
+        }
+        break;
     case 2: a->yan = (a->yan + (yon < 0 ? 2 : 1)) % 3; plat_set_yan_sus(a->yan); break;
     case 3: a->crt = !a->crt; plat_set_crt(a->crt); snd_tv_filtresi(a->crt); break;   /* CRT: görüntü + eski TV sesi */
     case 4: a->esc = !a->esc; break;
@@ -153,15 +212,19 @@ static int oge_bul(int x, int y, const Dugmeler *d)
 }
 
 /* Sonuç: 0 çık, 1 yeni oyun, 2 kayıttan devam */
-int baslangic_ekrani(Ayarlar *a, const char *katman)
+int baslangic_ekrani(Ayarlar *a, const char *const katman[DIL_SAY])
 {
     snd_tv_filtresi(a->crt);                          /* CRT açıkken ses de eski TV hoparlörü */
     uint32_t pi[256], pm[256];
     if (!palet_oku("INTRO.PCX", pi) || !palet_oku("MAINMENU.PCX", pm)) return 1;   /* çizemezsek doğrudan başla */
-    YaziTakimi ozgun = {0}, turkce = {0};
+    YaziTakimi ozgun = {0}, takim[DIL_SAY] = {{0}};
     if (!takim_yukle(&ozgun, plat_data_dir(), pi, pm)) { takim_bosalt(&ozgun); return 1; }
-    int katman_var = katman && takim_yukle(&turkce, katman, pi, pm);
-    if (!katman_var) a->turkce = 0;
+    int dil_var[DIL_SAY] = { 1 }, katman_var = 0;
+    for (int k = 1; k < DIL_SAY; k++) {
+        dil_var[k] = katman[k] && takim_yukle(&takim[k], katman[k], pi, pm);
+        katman_var |= dil_var[k];
+    }
+    if (a->dil < 0 || a->dil >= DIL_SAY || !dil_var[a->dil]) a->dil = DIL_EN;
 
     Devam dv;
     int devam_var = devam_oku(&dv);
@@ -184,15 +247,15 @@ int baslangic_ekrani(Ayarlar *a, const char *katman)
                 if (e.key == VK_ESCAPE) sonuc = 0;
                 else if (e.key == VK_UP) secim = (secim + oge_say - 1) % oge_say;
                 else if (e.key == VK_DOWN) secim = (secim + 1) % oge_say;
-                else if ((e.key == VK_LEFT || e.key == VK_RIGHT) && secim < AYAR_SAY) degistir(a, secim, e.key == VK_LEFT ? -1 : 1, katman_var);
+                else if ((e.key == VK_LEFT || e.key == VK_RIGHT) && secim < AYAR_SAY) degistir(a, secim, e.key == VK_LEFT ? -1 : 1, dil_var);
                 else if (e.key == VK_RETURN || e.key == VK_SPACE) {
-                    if (secim < AYAR_SAY) degistir(a, secim, 1, katman_var);
+                    if (secim < AYAR_SAY) degistir(a, secim, 1, dil_var);
                     else dugme = dg.tur[secim - AYAR_SAY];
                 }
             } else if (e.type == PEV_MOUSEDOWN && e.button == 1) {
                 int x, y; plat_get_cursor(&x, &y);
                 int i = oge_bul(x, y, &dg);
-                if (i >= 0 && i < AYAR_SAY) { secim = i; degistir(a, i, x < DEGER_X ? -1 : 1, katman_var); }
+                if (i >= 0 && i < AYAR_SAY) { secim = i; degistir(a, i, x < DEGER_X ? -1 : 1, dil_var); }
                 else if (i >= AYAR_SAY) dugme = dg.tur[i - AYAR_SAY];
             }
             if (dugme == DG_DEVAM) sonuc = 2;
@@ -203,49 +266,50 @@ int baslangic_ekrani(Ayarlar *a, const char *katman)
         if (x != fx || y != fy) { int i = oge_bul(x, y, &dg); if (i >= 0) secim = i; fx = x; fy = y; }
         a->tam_ekran = plat_is_fullscreen();          /* Alt+Enter / F11 ile değişmiş olabilir */
 
-        int tr = a->turkce;
-        const YaziTakimi *k = tr ? &turkce : &ozgun;
+        int dl = a->dil;
+        const YaziTakimi *k = dl == DIL_EN ? &ozgun : &takim[dl];
+        const Metinler *m = &M[dl];
         memset(buf, 0, sizeof(uint32_t) * PLAT_W * PLAT_H);
         bantlar(buf, (float)plat_ticks_ms() / 1000.f);
         yaz_orta(&k->baslik, buf, 320, 92, "DX-BALL", RENK_NORMAL);
-        yaz_orta(&k->satir, buf, 320, 132, tr ? T("AYARLAR") : "SETTINGS", RENK_NORMAL);
+        yaz_orta(&k->satir, buf, 320, 132, M_(dl, m->ayarlar), RENK_NORMAL);
         for (int i = 0; i < AYAR_SAY; i++) {
             int kip = i == secim ? RENK_PARLAK : RENK_NORMAL;
             if ((i == 1 && !katman_var)) kip = RENK_SOLUK;
-            yaz(&k->satir, buf, 60, SATIR_Y(i), etiket(i, tr), kip);
+            yaz(&k->satir, buf, 60, SATIR_Y(i), etiket(i, dl), kip);
             if (i == 1) {   /* dilin hemen yanında piksel bayrak, oklar dışta: "< TÜRKÇE [bayrak] >" */
-                char sol[96]; snprintf(sol, sizeof sol, "< %s", deger(i, a, tr));
+                char sol[96]; snprintf(sol, sizeof sol, "< %s", deger(i, a, dl));
                 int ws = genislik(&k->satir, sol), wsag = genislik(&k->satir, ">");
                 int bosluk = 8, w = ws + bosluk + 22 + bosluk + wsag;
                 int x0 = DEGER_X - w / 2;
                 yaz(&k->satir, buf, x0, SATIR_Y(i), sol, kip);
-                if (a->turkce) bayrak_ciz(buf, x0 + ws + bosluk, SATIR_Y(i) - 15);
-                else bayrak_abd_ciz(buf, x0 + ws + bosluk, SATIR_Y(i) - 15);
+                dil_bayragi(buf, dl, x0 + ws + bosluk, SATIR_Y(i) - 15);
                 yaz(&k->satir, buf, x0 + ws + bosluk + 22 + bosluk, SATIR_Y(i), ">", kip);
             } else {
-                char v[96]; snprintf(v, sizeof v, "< %s >", deger(i, a, tr));
+                char v[96]; snprintf(v, sizeof v, "< %s >", deger(i, a, dl));
                 yaz_orta(&k->satir, buf, DEGER_X, SATIR_Y(i), v, kip);
             }
         }
         for (int j = 0; j < dg.say; j++) {
-            char m[64];
+            char md[64];
             const char *ad;
             if (dg.tur[j] == DG_DEVAM) {
-                snprintf(m, sizeof m, tr ? T("DEVAM ET - BÖLÜM %d") : "CONTINUE - LEVEL %d", dv.bolum + 1);
-                ad = m;
-            } else if (dg.tur[j] == DG_BASLA) ad = tr ? T("OYUNA BAŞLA") : "START GAME";
-            else ad = tr ? T("ÇIKIŞ") : "QUIT";
+                snprintf(md, sizeof md, M_(dl, m->devam), dv.bolum + 1);
+                ad = md;
+            } else if (dg.tur[j] == DG_BASLA) ad = M_(dl, m->basla);
+            else ad = M_(dl, m->cikis);
             yaz_orta_olcekli(&k->dugme, buf, 320, dg.y[j], ad, secim == AYAR_SAY + j ? RENK_ALTIN : RENK_NORMAL, DUGME_OLCEK);
         }
-        /* imza (kullanıcı isteği): Türkçede recomp + çeviri, orijinalde yalnız recomp */
-        yaz(&k->kucuk, buf, 6, 474, tr ? T("Recomp & Çeviri: MiAsimBilir") : "Recomp: MiAsimBilir", RENK_NORMAL);
-        const char *ip = tr ? T("Fare ya da yön tuşları, Enter") : "Mouse or arrow keys, Enter";
+        /* imza (kullanıcı isteği): çevirili dillerde recomp + çeviri, orijinalde yalnız recomp */
+        yaz(&k->kucuk, buf, 6, 474, M_(dl, m->imza), RENK_NORMAL);
+        const char *ip = M_(dl, m->ipucu);
         yaz(&k->kucuk, buf, 634 - genislik(&k->kucuk, ip), 474, ip, RENK_NORMAL);
         plat_present_rgb(buf);
     }
 
     plat_imlec_goster(0);
     free(buf);
-    takim_bosalt(&ozgun); takim_bosalt(&turkce);
+    takim_bosalt(&ozgun);
+    for (int k = 1; k < DIL_SAY; k++) takim_bosalt(&takim[k]);
     return sonuc;
 }

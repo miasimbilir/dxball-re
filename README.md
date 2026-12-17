@@ -3,7 +3,7 @@
 # DX-Ball RE
 
 DX-Ball (1996–1998, Michael P. Welch) on today's PCs. The game's machine code was translated to C and rebuilt for
-Windows and macOS, so it runs natively without DirectX 5 or compatibility tricks. It plays exactly like version 1.09.
+Windows, macOS and Linux, so it runs natively without DirectX 5 or compatibility tricks. It plays exactly like version 1.09.
 
 ![Title screen](images/intro.png)
 
@@ -15,7 +15,10 @@ Windows and macOS, so it runs natively without DirectX 5 or compatibility tricks
 - **Pause menu** on Esc or right click: continue, save and quit, main menu, quit.
 - **Continue** from the level where you saved and quit.
 - **Steady 60 frames** on fast screens, as the game expects.
-- **Turkish translation** of every screen, with Turkish letters in the game's own fonts.
+- **Translations:** Turkish, French and Spanish on every screen, with their letters drawn in the game's own fonts.
+  The game starts in your system's language (English if it isn't one of these); you can change it on the settings screen.
+  French and Spanish are new and still want a native speaker's eye: corrections are welcome in the issues.
+- **Game settings in RecompLauncher:** display, CRT, sides, language, Esc menu, sound and music.
 
 ![Turkish](images/intro-tr.png)
 
@@ -37,19 +40,21 @@ Windows and macOS, so it runs natively without DirectX 5 or compatibility tricks
 
 **By hand on a Mac:** download `DX-Ball-RE-…-macos-arm64.zip`, unpack it, open **DX-Ball RE** and choose the folder of your DX-Ball when it asks.
 
+**By hand on Linux (x86-64):** download `DX-Ball-RE-…-linux-x64.zip`, unpack it, run `./dxball --prepare --game=<your copy>` once, then `./dxball`.
+
 **By hand (Windows):**
 
 1. Download `DX-Ball-RE-…-windows-x64.zip` from [Releases](https://github.com/miasimbilir/dxball-re/releases) and unpack it anywhere.
 2. Start `dxball.exe` and choose the folder of your DX-Ball when it asks. Or run once
    `dxball.exe --prepare --game=<your copy>` to copy the game's files next to the program.
 
-The Turkish fonts and pictures are made from your copy the first time you play, so none of the game's pictures are in the download.
+The translated fonts and pictures are made from your copy the first time you play, so none of the game's pictures are in the download.
 
 ## Good to know
 
-- Windows 10 or 11 (64-bit), or macOS on Apple silicon. The Mac app isn't signed by Apple: the first time, right-click it and choose Open.
+- Windows 10 or 11 (64-bit), macOS on Apple silicon, or 64-bit Linux (SDL3 is included). The Mac app isn't signed by Apple: the first time, right-click it and choose Open.
 - Your copy is only read, never changed. With RecompLauncher everything goes in the `recompdata` folder next to the program.
-- Music: with the CRT filter off, the music plays through your system's MIDI synthesizer like in 1996. With it on, it is played by
+- Music: with the CRT filter off, the music plays through your system's MIDI synthesizer like in 1996 (on Linux, which has none, always through the software synth below). With it on, it is played by
   [TinySoundFont](https://github.com/schellingb/TinySoundFont) with the [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) sound bank.
 
 ## Source and license
@@ -65,4 +70,4 @@ tools in `araclar` and the art in `paket`) is ours and under the [MIT License](L
 - **Michael P. Welch** for DX-Ball, and **Seumas McNally** for its 3D graphics.
 - [SDL3](https://libsdl.org) (zlib), TinySoundFont by Bernhard Schelling (MIT), GeneralUser GS by S. Christian Collins. Their licenses are in the download.
 
-Recomp and Turkish translation: MiAsimBilir. DX-Ball © 1996–1998 Michael P. Welch. This is a fan project and is not affiliated with the author.
+Recomp and translations: MiAsimBilir. DX-Ball © 1996–1998 Michael P. Welch. This is a fan project and is not affiliated with the author.

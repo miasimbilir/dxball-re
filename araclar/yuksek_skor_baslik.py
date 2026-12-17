@@ -5,7 +5,7 @@ Paletteki tonlar: mor panel 64-79, yeşil dolgu 48 (parlak, ortada) .. 63, siyah
    piksellerin ton değerleri arasında doğrusal ara değerle doldurulur.
 2) Yeni yazı bir TrueType yazı tipinden 4 kat büyük çizilip eşiklenir (palet ayrık, yumuşatma yok),
    2 px siyah kenar eklenir, dolgu y'ye göre yeşil geçişle boyanır.
-Kullanım: py -3 araclar/yuksek_skor_baslik.py <HIGHSCOR.PCX> <çıktı.pcx|png> [yazı tipi] [boy]
+Kullanım: py -3 araclar/yuksek_skor_baslik.py <HIGHSCOR.PCX> <çıktı.pcx|png> [yazı tipi] [boy] [metin]
 """
 import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -66,9 +66,10 @@ if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]
     font = sys.argv[3] if len(sys.argv) > 3 else r'C:\Windows\Fonts\MTCORSVA.TTF'   # kullanıcı seçimi (15.12.2026)
     boy = int(sys.argv[4]) if len(sys.argv) > 4 else 62
+    metin = sys.argv[5] if len(sys.argv) > 5 else 'Yüksek Skor'   # fr: Meilleurs Scores, es: Récords
     im = Image.open(src)
     sil(im)
-    print('boyut', yaz(im, 'Yüksek Skor', font, boy))
+    print('boyut', yaz(im, metin, font, boy))
     if out.lower().endswith('.pcx'):
         sys.path.insert(0, os.path.dirname(__file__)); import pcx_yaz
         pcx_yaz.yaz(src, im, out)

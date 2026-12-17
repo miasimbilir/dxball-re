@@ -1,5 +1,5 @@
 """Windows yayın paketi (RecompLauncher biçimi): taşınabilir ZIP, kurulum programı yok.
-İçerik: dxball.exe, SDL3.dll, tr/METINLER.TXT, GeneralUser-GS.sf2, Lisanslar/, recomplauncher.json, OKUBENI.txt.
+İçerik: dxball.exe, SDL3.dll, tr|fr|es/METINLER.TXT, GeneralUser-GS.sf2, Lisanslar/, recomplauncher.json, OKUBENI.txt.
 Oyun dosyaları ve oyundan türeyen dosyalar GİRMEZ (Türkçe yazı tipleri/resimler ilk açılışta oyuncunun
 dosyalarından kurulur). Paket aracı yasak dosya görürse durur.
 Kullanım: py -3 -I araclar/paketle-windows.py   ->  paket/cikti/DX-Ball-RE-<sürüm>-windows-x64.zip"""
@@ -8,7 +8,7 @@ KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(KOK)
 surum = re.search(r'#define DXB_SURUM\s+"([^"]+)"', open('src/oyun/surum.h', encoding='utf-8').read()).group(1)
 OKUBENI = f"""DX-Ball RE {surum}
-A recompilation of DX-Ball 1.09 (1996-1998, Michael P. Welch) for today's PCs, with a Turkish translation.
+A recompilation of DX-Ball 1.09 (1996-1998, Michael P. Welch) for today's PCs, with Turkish, French and Spanish translations (French and Spanish are new in 0.2.0 and still need a native speaker's review).
 
 You need your own copy of DX-Ball 1.07 or 1.09 (the game folder, its .zip, or the original
 dxball19.exe setup file). No game files are included here.
@@ -16,13 +16,15 @@ dxball19.exe setup file). No game files are included here.
 With RecompLauncher: add the recomp, point it at your copy, press Play.
 By hand: run  dxball.exe --prepare --game=<your copy>  once, then start dxball.exe.
 
-Recomp and Turkish translation: MiAsimBilir. DX-Ball (c) 1996-1998 Michael P. Welch.
+Recomp and translations: MiAsimBilir. DX-Ball (c) 1996-1998 Michael P. Welch.
 Third-party: SDL3 (zlib), TinySoundFont (MIT), GeneralUser GS (see Lisanslar/).
 """
 dosyalar = [
     ('build/Release/dxball.exe', 'dxball.exe'),
     ('build/Release/SDL3.dll', 'SDL3.dll'),
     ('ceviri/veri/METINLER.TXT', 'tr/METINLER.TXT'),
+    ('ceviri/diller/fr/METINLER.TXT', 'fr/METINLER.TXT'),
+    ('ceviri/diller/es/METINLER.TXT', 'es/METINLER.TXT'),
     ('ucuncu/generaluser-gs/GeneralUser-GS.sf2', 'GeneralUser-GS.sf2'),
     ('paket/lisanslar/TinySoundFont-MIT.txt', 'Lisanslar/TinySoundFont-MIT.txt'),
     ('paket/lisanslar/GeneralUser-GS-LICENSE.txt', 'Lisanslar/GeneralUser-GS-LICENSE.txt'),

@@ -415,6 +415,13 @@ void sub_40a200(void)
         /* değer sütunu: Türkçe etiket "RECOMP/ÇEVİRİ:" uzun olduğu için sağa kayar */
         int32_t x = (cv && ca) ? 0xe6 : 0xb4;
         if (!cv || !ca) { cv = "RECOMP:"; ca = "MIASIMBILIR"; }   /* orijinal dilde recomp imzası (kullanıcı isteği) */
+        if (x == 0xe6) {   /* Fransızca "RECOMP/TRADUCTION :" gibi daha uzun etiketler: sütun etiketlerin ardına */
+            int32_t w = sub_40c760((int32_t)strlen(cv), cv);
+            int32_t w1 = sub_40c760(metin_uz(0x417834, 7), metin(0x417834)), w2 = sub_40c760(metin_uz(0x417818, 7), metin(0x417818));
+            if (w1 > w) w = w1;
+            if (w2 > w) w = w2;
+            if (0x14 + w + 12 > x) x = 0x14 + w + 12;
+        }
         int32_t y = 0x100;
         giris_bayrak_temizle();
         sub_40c6b0(0x14, y, metin_uz(0x417834, 7), metin(0x417834));                       /* "AUTHOR:" */

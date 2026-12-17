@@ -11,7 +11,9 @@ Kullanım: py -3 -I araclar/katman_fark.py <katman klasörü> <çıktı.h> <oyun
 """
 import sys, os, hashlib
 
-KATMAN, CIKTI, KAYNAKLAR = sys.argv[1], sys.argv[2], sys.argv[3:]
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--ad=')]
+DIZI = next((a[5:] for a in sys.argv[1:] if a.startswith('--ad=')), 'KATMAN_FARK')   # ör. --ad=KATMAN_FARK_FR
+KATMAN, CIKTI, KAYNAKLAR = ARGS[0], ARGS[1], ARGS[2:]
 DOSYALAR = sorted(f for f in os.listdir(KATMAN) if f.upper().endswith(('.SBK', '.PCX')))
 
 def bul(klasor, ad):
@@ -65,9 +67,9 @@ for ad in DOSYALAR:
     for n, h, enc in varyant: blob += n.to_bytes(4, 'little') + h + len(enc).to_bytes(4, 'little') + enc
 
 with open(CIKTI, 'w', encoding='utf-8', newline='\n') as f:
-    f.write('/* Üretildi: araclar/katman_fark.py. Elle değiştirme.\n * Türkçe katman: ')
+    f.write('/* Üretildi: araclar/katman_fark.py. Elle değiştirme.\n * Çeviri katmanı (%s): ' % KATMAN)
     f.write(', '.join(DOSYALAR) + '\n * oyuncunun dosyalarından kurulur (ek_katman.c). */\n')
-    f.write('static const unsigned char KATMAN_FARK[%d] = {\n' % len(blob))
+    f.write('static const unsigned char %s[%d] = {\n' % (DIZI, len(blob)))
     for k in range(0, len(blob), 24): f.write('    ' + ','.join('%d' % x for x in blob[k:k + 24]) + ',\n')
     f.write('};\n')
 print('\n'.join(rapor)); print('toplam', len(blob), 'bayt')

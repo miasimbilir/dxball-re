@@ -105,6 +105,27 @@ def turkce(glifler):
     return g
 
 
+def latin(glifler):
+    """Fransızca / İspanyolca etiketler için: N V q ve vurgulu küçük harfler."""
+    g = turkce(glifler)
+    g['N'] = _d('##..##', '###.##', '######', '##.###', '##..##', '##..##', '##..##')
+    g['V'] = _d('##..##', '##..##', '##..##', '##..##', '##..##', '.####.', '..##..')
+    g['q'] = [list(reversed(r)) for r in g['p']]
+    g['j'] = [[1 if ch == '#' else 0 for ch in r] for r in ('..##', '....', '..##', '..##', '..##', '..##', '..##', '..##', '###.')]
+    def ust(taban, satirlar):
+        b = _kopya(g[taban]); w = len(b[0])
+        for k, desen in enumerate(satirlar):
+            for x, v in enumerate(desen.center(w, '.')): b[k][x] = 1 if v == '#' else 0
+        return b
+    for c, k in (('é', 'e'), ('á', 'a'), ('ó', 'o'), ('ú', 'u')): g[c] = ust(k, ['...##.'])
+    for c, k in (('è', 'e'), ('à', 'a')): g[c] = ust(k, ['.##...'])
+    for c, k in (('ê', 'e'), ('â', 'a'), ('ô', 'o'), ('û', 'u')): g[c] = ust(k, ['..##..', '.#..#.'])
+    g['î'] = [[0] + r[:] + [0] for r in g['ı']]; g['î'][0] = [0, 1, 1, 0]; g['î'][1] = [1, 0, 0, 1]
+    g['í'] = _kopya(g['ı']); g['í'][0] = [0, 1]
+    g['ñ'] = ust('n', ['.##..#', '#..##.'])
+    return g
+
+
 ARALIK, BOSLUK = 2, 5
 
 
@@ -138,16 +159,28 @@ ETIKETLER = [
     (271, 318, 495, ['Çift', 'Top']), (302, 318, 495, ['Raket', 'Patlar']), (333, 318, 495, ['Küçük', 'Top']),
     (364, 318, 495, ['Hızlı', 'Top']), (395, 318, 495, ['Cüce', 'Raket']), (426, 318, 495, ['Tavan', 'İner']),
 ]
+# Fransızca ve İspanyolca (17.12.2026): aynı sıra, aynı yerler
+ETIKETLER_DIL = {
+    'fr': [['Grande', 'Raquette'], ['Balle', 'Perçante'], ['Mèche'], ['Boule', 'de Feu'], ['Raquette', 'Canon'],
+           ['Raquette', 'Aimantée'], ['Petite', 'Raquette'], ['Vie', 'en Plus'], ['Saut de', 'Niveau'],
+           ['Briques', 'Fragiles'], ['Balle', 'Lente'], ['Explosion', 'en Chaîne'], ['Balles', 'Multiples'],
+           ['Raquette', 'Détruite'], ['Petite', 'Balle'], ['Balle', 'Rapide'], ['Mini', 'Raquette'], ['Plafond', 'qui Descend']],
+    'es': [['Paleta', 'Ancha'], ['Bola', 'Taladro'], ['Mecha'], ['Bola de', 'Fuego'], ['Paleta', 'Armada'],
+           ['Paleta', 'Imantada'], ['Paleta', 'Estrecha'], ['Vida', 'Extra'], ['Salto de', 'Nivel'],
+           ['Ladrillos', 'Frágiles'], ['Bola', 'Lenta'], ['Explosión', 'en Cadena'], ['Bolas', 'Múltiples'],
+           ['Paleta', 'Destruida'], ['Bola', 'Pequeña'], ['Bola', 'Rápida'], ['Mini', 'Paleta'], ['Techo', 'que Baja']],
+}
 TEK_SATIR_OZGUN = {371}   # FireBall özgünde tek satır
 
 
-def cevir(kaynak_pcx):
-    """Özgün menü resmini açar, etiketleri Türkçeleriyle değiştirir; PIL resmi döner."""
+def cevir(kaynak_pcx, dil='tr'):
+    """Özgün menü resmini açar, etiketleri o dildekilerle değiştirir; PIL resmi döner."""
     glifler, uyari = cikar(kaynak_pcx)
     assert not uyari, uyari
-    g = turkce(glifler)
+    g = turkce(glifler) if dil == 'tr' else latin(glifler)
+    etiketler = ETIKETLER if dil == 'tr' else [(t, x0, x1, ETIKETLER_DIL[dil][i]) for i, (t, x0, x1, _) in enumerate(ETIKETLER)]
     im = Image.open(kaynak_pcx); px = im.load()
-    for t, x0, x1, satirlar in ETIKETLER:
+    for t, x0, x1, satirlar in etiketler:
         ozgun_iki = t not in TEK_SATIR_OZGUN
         alt, ust = (t - 2, t + 2 * H) if ozgun_iki else (t - 2, t + H)
         bas = min(x for x in range(x0, x1) for y in range(t, t + H) if px[x, y] == RENK)

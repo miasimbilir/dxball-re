@@ -1139,7 +1139,7 @@ int main(int argc, char **argv)
     char exe[1200];
     Ayarlar ay;
     int pencere = 0, ingilizce = 0, ozgun_esc = 0, hemen = 0;
-    const char *katman = NULL;
+    const char *katman[DIL_SAY] = { NULL };
     int i, sonuc;
 
     {   /* RecompLauncher: --prepare / --identify (ek_hazirla.c) */
@@ -1238,18 +1238,26 @@ int main(int argc, char **argv)
 
     plat_set_data_dir(dizin);
     {
-        /* Türkçe katman: programın yanında "tr", proje düzeninde ../../ceviri/veri, çalışma klasöründe ceviri/veri */
+        /* Çeviri katmanları: programın yanında "tr" "fr" "es"; proje düzeninde Türkçe ceviri/veri,
+         * ötekiler ceviri/diller/<dil> (../../, ../ ya da çalışma klasörüne göre) */
         /* Windows derlemesi build/Release, Mac derlemesi build-mac altında: ikisi de denenir */
-        static char kat[1024], aday[4][1024];
+        static char kat[1024], aday[DIL_SAY][4][1024];
         const char *taban = plat_base_path();
-        snprintf(aday[0], sizeof aday[0], "%str", taban ? taban : "");
-        snprintf(aday[1], sizeof aday[1], "%s../../ceviri/veri", taban ? taban : "");
-        snprintf(aday[2], sizeof aday[2], "%s../ceviri/veri", taban ? taban : "");
-        snprintf(aday[3], sizeof aday[3], "ceviri/veri");
-        for (int k = 0; k < 4; k++) {
-            snprintf(kat, sizeof kat, "%s/METINLER.TXT", aday[k]);
-            FILE *t = fopen(kat, "rb");
-            if (t) { fclose(t); katman = aday[k]; break; }
+        if (!taban) taban = "";
+        for (int d = 1; d < DIL_SAY; d++) {
+            const char *kod = DIL_KOD[d];
+            char proje[64];
+            if (d == DIL_TR) snprintf(proje, sizeof proje, "ceviri/veri");
+            else snprintf(proje, sizeof proje, "ceviri/diller/%s", kod);
+            snprintf(aday[d][0], sizeof aday[d][0], "%s%s", taban, kod);
+            snprintf(aday[d][1], sizeof aday[d][1], "%s../../%s", taban, proje);
+            snprintf(aday[d][2], sizeof aday[d][2], "%s../%s", taban, proje);
+            snprintf(aday[d][3], sizeof aday[d][3], "%s", proje);
+            for (int k = 0; k < 4; k++) {
+                snprintf(kat, sizeof kat, "%s/METINLER.TXT", aday[d][k]);
+                FILE *t = fopen(kat, "rb");
+                if (t) { fclose(t); katman[d] = aday[d][k]; break; }
+            }
         }
     }
     if (mem_load_exe(exe) < 0) {
@@ -1280,8 +1288,11 @@ int main(int argc, char **argv)
     /* Ayarlar: kayıt klasöründeki ayarlar.ini, komut satırı seçenekleri üstün gelir */
     ayarlar_oku(&ay);
     if (pencere) ay.tam_ekran = 0;
-    if (katman && !ingilizce) katman = katman_hazirla(katman, dizin);   /* Türkçe dosyalar oyuncunun kopyasından */
-    if (ingilizce || !katman) ay.turkce = 0;
+    if (getenv("DXB_DIL"))   /* sınama: dil kodu (en, tr, fr, es) */
+        for (int d = 0; d < DIL_SAY; d++) if (!strcmp(getenv("DXB_DIL"), DIL_KOD[d])) ay.dil = d;
+    for (int d = 1; d < DIL_SAY; d++)   /* çeviri dosyaları oyuncunun kopyasından */
+        katman[d] = katman[d] && !ingilizce ? katman_hazirla(DIL_KOD[d], katman[d], dizin) : NULL;
+    if (ingilizce || ay.dil < 0 || ay.dil >= DIL_SAY || !katman[ay.dil]) ay.dil = DIL_EN;
     if (ozgun_esc) ay.esc = 0;
     if (getenv("DXB_CRT")) ay.crt = atoi(getenv("DXB_CRT")) != 0;   /* sınama: açılış ekranından önce */
     plat_set_yan_sus(ay.yan);
@@ -1296,13 +1307,18 @@ int main(int argc, char **argv)
         if (secim == 2) devam_sec(1);
         if (!getenv("DXB_OTO")) ayarlar_yaz(&ay);   /* otomatik sınama gerçek ayarları bozmasın */
     }
-    if (ay.turkce && katman) { plat_set_overlay_dir(katman); ceviri_yukle(); }
+    if (ay.dil != DIL_EN && katman[ay.dil]) { plat_set_overlay_dir(katman[ay.dil]); ceviri_yukle(); }
     esc_menu_etkin(ay.esc);
     plat_set_yan_sus(ay.yan); plat_set_crt(ay.crt); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
     /* CRT filtresi görüntüyle birlikte sesi de eskitir: açıkken müzik yazılım sentezleyiciyle
      * (GeneralUser GS) çalınır ve efektlerle birlikte eski TV hoparlörü filtresinden geçer;
      * kapalıyken her şey özgün (sistemin MIDI sentezleyicisi, filtre yok). */
     ay.sentez = ay.tv_ses = ay.crt;
+#if !defined(_WIN32) && !defined(__APPLE__)
+    /* Linux: sistemde hazır bir General MIDI sentezleyici yok; müzik her zaman yazılım
+     * sentezleyiciyle çalar (CRT kapalıyken filtresiz). */
+    ay.sentez = 1;
+#endif
     if (getenv("DXB_SENTEZ")) ay.sentez = atoi(getenv("DXB_SENTEZ")) != 0;   /* sınama */
     if (getenv("DXB_TV_SES")) ay.tv_ses = atoi(getenv("DXB_TV_SES")) != 0;  /* sınama */
     /* müzik tarzı: ORİJİNAL = sistem MIDI; YENİ = yazılım sentezleyici; ESKİ TV = yazılım + hoparlör filtresi */

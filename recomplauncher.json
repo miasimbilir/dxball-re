@@ -37,13 +37,15 @@
   "start": {
     "program": [
       "dxball.exe",
-      "DX-Ball RE.app"
+      "DX-Ball RE.app",
+      "dxball"
     ]
   },
   "prepare": {
     "program": [
       "dxball.exe",
-      "DX-Ball RE.app"
+      "DX-Ball RE.app",
+      "dxball"
     ],
     "args": [
       "--prepare",
@@ -84,5 +86,184 @@
         "path": "{data}/saves"
       }
     ]
-  }
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [
+        {
+          "path": "{data}/saves/settings.ini"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Video",
+      "defaults": {
+        "tam_ekran": "1"
+      },
+      "choices": [
+        {
+          "label": "Full screen",
+          "set": {
+            "tam_ekran": "1"
+          }
+        },
+        {
+          "label": "Window",
+          "set": {
+            "tam_ekran": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "crt",
+      "label": "CRT filter",
+      "group": "Video",
+      "help": "Scanlines, an old TV speaker sound and the GeneralUser GS music synth.",
+      "defaults": {
+        "crt": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "crt": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "crt": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sides",
+      "label": "Wide screen sides",
+      "group": "Video",
+      "defaults": {
+        "yan": "1"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "yan": "0"
+          }
+        },
+        {
+          "label": "Colour bands",
+          "set": {
+            "yan": "1"
+          }
+        },
+        {
+          "label": "Reflection",
+          "set": {
+            "yan": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "language",
+      "label": "Language",
+      "group": "Game",
+      "defaults": {
+        "dil": "auto"
+      },
+      "choices": [
+        {
+          "label": "System language",
+          "set": {
+            "dil": "auto"
+          }
+        },
+        {
+          "label": "English (original)",
+          "set": {
+            "dil": "en"
+          }
+        },
+        {
+          "label": "Türkçe",
+          "set": {
+            "dil": "tr"
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "dil": "fr"
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "dil": "es"
+          }
+        }
+      ],
+      "help": "System language picks Türkçe, Français or Español when your computer uses one of them, otherwise the original English."
+    },
+    {
+      "id": "esc",
+      "label": "Esc key",
+      "group": "Game",
+      "defaults": {
+        "esc": "1"
+      },
+      "choices": [
+        {
+          "label": "Pause menu",
+          "set": {
+            "esc": "1"
+          }
+        },
+        {
+          "label": "Original",
+          "set": {
+            "esc": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sfx",
+      "label": "Sound effects",
+      "group": "Sound",
+      "defaults": {
+        "ses": "10"
+      },
+      "slider": {
+        "key": "ses",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "format": "%d"
+      }
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "group": "Sound",
+      "defaults": {
+        "muzik": "10"
+      },
+      "slider": {
+        "key": "muzik",
+        "min": 0,
+        "max": 10,
+        "step": 1,
+        "format": "%d"
+      }
+    }
+  ]
 }

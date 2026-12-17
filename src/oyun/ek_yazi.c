@@ -222,6 +222,30 @@ void bayrak_abd_ciz(uint32_t *buf, int x0, int y0)
 
 /* Kanada bayrağı, aynı piksel tarzında (22x15): iki yanda kırmızı şerit (5 px), ortada beyaz
  * alan ve 9x9 piksel kırmızı akçaağaç yaprağı. */
+/* Fransa: dikey mavi-beyaz-kırmızı */
+void bayrak_fransa_ciz(uint32_t *buf, int x0, int y0)
+{
+    const int W = 22, H = 15;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            int X = x0 + x, Y = y0 + y;
+            if (X < 0 || X >= PLAT_W || Y < 0 || Y >= PLAT_H) continue;
+            buf[Y * PLAT_W + X] = x < 7 ? 0xff0055a4u : x < 15 ? 0xffffffffu : 0xffef4135u;
+        }
+}
+
+/* İspanya: kırmızı-sarı-kırmızı (1:2:1), armasız sade sürüm */
+void bayrak_ispanya_ciz(uint32_t *buf, int x0, int y0)
+{
+    const int W = 22, H = 15;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            int X = x0 + x, Y = y0 + y;
+            if (X < 0 || X >= PLAT_W || Y < 0 || Y >= PLAT_H) continue;
+            buf[Y * PLAT_W + X] = (y < 4 || y >= 11) ? 0xffc60b1eu : 0xffffc400u;
+        }
+}
+
 void bayrak_kanada_ciz(uint32_t *buf, int x0, int y0)
 {
     static const char *YAPRAK[9] = {

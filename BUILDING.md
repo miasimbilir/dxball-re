@@ -26,6 +26,12 @@ You need your own copy of DX-Ball 1.07 or 1.09 to run what you build. No game fi
 1. `brew install cmake sdl3`
 2. `sh araclar/derle-mac.sh` → `build-mac/dxball`; `bash araclar/paketle-mac.sh` → `build-mac/DX-Ball RE.app` and its zip.
 
+## Linux (x86-64)
+
+1. Ubuntu 25.04 or later: `sudo apt install build-essential cmake pkg-config libsdl3-dev` (older systems: build SDL3 from source).
+2. `sh araclar/derle-linux.sh` → `build-linux/dxball`; `bash araclar/paketle-linux.sh` → the zip with `libSDL3.so.0` next to the program.
+   It also builds on Windows in WSL2 Ubuntu.
+
 ## Music with the CRT filter
 
 Put `GeneralUser-GS.sf2` (GeneralUser GS 2.0.3 by S. Christian Collins, https://github.com/mrbumpy409/GeneralUser-GS)

@@ -21,6 +21,8 @@ int         genislik_olcekli(const Yazi *y, const char *s, float o);
 void        yaz_olcekli(const Yazi *y, uint32_t *buf, int x0, int taban, const char *s, int kip, float o);
 void        yaz_orta_olcekli(const Yazi *y, uint32_t *buf, int x, int taban, const char *s, int kip, float o);
 void        bayrak_ciz(uint32_t *buf, int x0, int y0);       /* Türk bayrağı 22x15 */
+void        bayrak_fransa_ciz(uint32_t *buf, int x0, int y0);
+void        bayrak_ispanya_ciz(uint32_t *buf, int x0, int y0);
 void        bayrak_abd_ciz(uint32_t *buf, int x0, int y0);   /* ABD bayrağı 22x15 */
 void        bayrak_kanada_ciz(uint32_t *buf, int x0, int y0);   /* Kanada bayrağı 22x15 */
 const char *T(const char *utf8);                             /* UTF-8 -> cp1254, döngüsel tampon */

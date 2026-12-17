@@ -10,7 +10,8 @@ typedef struct { uint32_t adres; char ad[24]; char *metin; } Girdi;
 static Girdi *g_tablo;
 static int g_say, g_kap, g_acik;
 
-/* UTF-8 -> cp1254 (yalnız ASCII ve Türkçe harfler; diğerleri '?') */
+/* UTF-8 -> yazı tiplerinin kodları: cp1254 Türkçe harfleri + Latin-1 harfleri (Fransızca, İspanyolca...).
+ * cp1254'te Türkçeye ayrılmış altı kod (Ğ İ Ş ğ ı ş) dışında Latin-1 ile aynı. Diğerleri '?' */
 char *ceviri_cp1254(const char *u)
 {
     size_t n = strlen(u);
@@ -31,7 +32,8 @@ char *ceviri_cp1254(const char *u)
         case 0xD6: b = 0xD6; break; case 0xF6: b = 0xF6; break;   /* Ö ö */
         case 0x15E: b = 0xDE; break; case 0x15F: b = 0xFE; break; /* Ş ş */
         case 0xDC: b = 0xDC; break; case 0xFC: b = 0xFC; break;   /* Ü ü */
-        default: b = '?';
+        default: b = (cp >= 0xA0 && cp <= 0xFF && cp != 0xD0 && cp != 0xDD && cp != 0xDE && cp != 0xF0 &&
+                      cp != 0xFD && cp != 0xFE) ? (unsigned char)cp : '?';
         }
         *p++ = (char)b;
     }
