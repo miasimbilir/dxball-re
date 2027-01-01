@@ -119,8 +119,9 @@ int plat_init(const char *title, int fullscreen)
     {
         const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
         float hz = dm ? dm->refresh_rate : 0.f;
-        g_pace60 = !(hz >= 59.f && hz <= 61.f);
-        SDL_SetRenderVSync(g_ren, g_pace60 ? 0 : 1);
+        (void)hz;
+        g_pace60 = 0;
+        SDL_SetRenderVSync(g_ren, 1);
     }
     g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, PLAT_W, PLAT_H);
     SDL_SetTextureScaleMode(g_tex, SDL_SCALEMODE_NEAREST);
@@ -530,8 +531,9 @@ int plat_poll_event(PlatEvent *ev)
             return 1;
         }
         case SDL_EVENT_MOUSE_MOTION: {
-            float s = mouse_scale();
-            g_cx += e.motion.xrel / s; g_cy += e.motion.yrel / s;
+            static float sens = -1.f;
+            if (sens < 0.f) { const char *e_s = SDL_getenv("DXB_SENS"); sens = e_s ? (float)SDL_atof(e_s) : 1.0f; if (sens <= 0.f) sens = 1.0f; }
+            g_cx += e.motion.xrel * sens; g_cy += e.motion.yrel * sens;
             g_cx = SDL_clamp(g_cx, 0, PLAT_W - 1); g_cy = SDL_clamp(g_cy, 0, PLAT_H - 1);
             continue;
         }
