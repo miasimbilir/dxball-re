@@ -45,6 +45,21 @@ static const char *IMLEC[] = {
 };
 void plat_imlec_goster(int goster) { g_imlec = goster; }
 static int           g_pace60;       /* 1: sunumu zamanlayıcıyla 60 Hz'e sabitle */
+static int           g_fps_unlocked = 1;
+int  plat_fps_unlocked(void) { return g_fps_unlocked; }
+void plat_set_fps_unlocked(int acik) {
+    g_fps_unlocked = acik != 0;
+    if (!g_ren) return;
+    if (g_fps_unlocked) {
+        g_pace60 = 0;
+        SDL_SetRenderVSync(g_ren, 1);
+    } else {
+        const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
+        float hz = dm ? dm->refresh_rate : 0.f;
+        g_pace60 = !(hz >= 59.f && hz <= 61.f);
+        SDL_SetRenderVSync(g_ren, g_pace60 ? 0 : 1);
+    }
+}
 static uint64_t      g_next_ns;
 static int           g_oto;          /* DXB_OTO: gizli pencere, fare yakalanmaz (otomatik sınama) */
 static char          g_shot[1024];   /* doluysa sıradaki karenin görüntüsü buraya kaydedilir */
@@ -119,8 +134,9 @@ int plat_init(const char *title, int fullscreen)
     {
         const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
         float hz = dm ? dm->refresh_rate : 0.f;
-        g_pace60 = !(hz >= 59.f && hz <= 61.f);
-        SDL_SetRenderVSync(g_ren, g_pace60 ? 0 : 1);
+        (void)hz;
+        g_pace60 = 0;
+        SDL_SetRenderVSync(g_ren, 1);
     }
     g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, PLAT_W, PLAT_H);
     SDL_SetTextureScaleMode(g_tex, SDL_SCALEMODE_NEAREST);
@@ -530,8 +546,9 @@ int plat_poll_event(PlatEvent *ev)
             return 1;
         }
         case SDL_EVENT_MOUSE_MOTION: {
-            float s = mouse_scale();
-            g_cx += e.motion.xrel / s; g_cy += e.motion.yrel / s;
+            static float sens = -1.f;
+            if (sens < 0.f) { const char *e_s = SDL_getenv("DXB_SENS"); sens = e_s ? (float)SDL_atof(e_s) : 1.0f; if (sens <= 0.f) sens = 1.0f; }
+            g_cx += e.motion.xrel * sens; g_cy += e.motion.yrel * sens;
             g_cx = SDL_clamp(g_cx, 0, PLAT_W - 1); g_cy = SDL_clamp(g_cy, 0, PLAT_H - 1);
             continue;
         }

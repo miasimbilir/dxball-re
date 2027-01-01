@@ -55,63 +55,128 @@ void sub_4044d0(void)
     sub_407bf0();
     if (D32(0x417a04) != 0)
         sub_402240(1);
-    sub_401430();
-    D32(0x431c60) = D32(0x42cdec);   /* raketin bu karedeki konumu */
-    D32(0x431c68) = D32(0x42cdf0);
-    sub_406020();
 
-    /* mermileri çiz (sprite 0x20) */
-    PSLOT(0x42cdd8) = PSLOT(0x42cddc);
-    if (PSLOT(0x42cddc) != NULL) {
-        do {
-            P4Mermi *m = (P4Mermi *)PSLOT(0x42cdd8);
-            sub_401080(0x20, m->x, m->y);
-            cont = 0;
-            m = (P4Mermi *)PSLOT(0x42cdd8);
-            if (m != NULL) {
-                PSLOT(0x42cdd8) = m->sonraki;
-                if (m->sonraki != NULL)
-                    cont = 1;
-                else
-                    PSLOT(0x42cdd8) = PSLOT(0x42cddc);
+    {
+        static uint64_t s_tick_start = 0;
+        uint64_t freq = plat_perf_freq();
+        uint64_t tick_len = freq / 60;
+        uint64_t now = plat_perf_counter();
+        if (s_tick_start == 0 || now > s_tick_start + tick_len * 4)
+            s_tick_start = now;
+        uint64_t next_tick = s_tick_start + tick_len;
+
+        int32_t prev_rx = D32(0x431c60);
+        int32_t curr_rx = D32(0x42cdec);
+        D32(0x431c60) = curr_rx;
+        D32(0x431c68) = D32(0x42cdf0);
+
+        /* İlk alt-karede statik parçacıkları/kıvılcımları bir kez ilerlet */
+        int first_sub = 1;
+        int unlocked = plat_fps_unlocked();
+        for (;;) {
+            now = plat_perf_counter();
+            double alpha = (unlocked && tick_len > 0 && now < next_tick)
+                ? (double)(now - s_tick_start) / (double)tick_len
+                : 1.0;
+            if (alpha < 0.0) alpha = 0.0;
+            if (alpha > 1.0) alpha = 1.0;
+
+            sub_401430();
+            if (first_sub) {
+                sub_406020();
             }
-        } while (cont);
-    }
 
-    sub_406e10();
-    sub_4067b0();
-
-    /* topları çiz */
-    P3_TOP = P3_BAS;
-    if (P3_BAS != NULL) {
-        do {
-            DXTop *t = P3_TOP;
-            sub_401080(t->sprite, t->x, t->y);
-            cont = 0;
-            t = P3_TOP;
-            if (t != NULL) {
-                P3_TOP = t->next;
-                if (t->next != NULL)
-                    cont = 1;
-                else
-                    P3_TOP = P3_BAS;
+            /* mermileri enterpole ederek çiz (sprite 0x20) */
+            PSLOT(0x42cdd8) = PSLOT(0x42cddc);
+            if (PSLOT(0x42cddc) != NULL) {
+                do {
+                    P4Mermi *m = (P4Mermi *)PSLOT(0x42cdd8);
+                    int32_t mx = m->eskix + (int32_t)((m->x - m->eskix) * alpha);
+                    int32_t my = m->eskiy + (int32_t)((m->y - m->eskiy) * alpha);
+                    sub_401080(0x20, mx, my);
+                    cont = 0;
+                    m = (P4Mermi *)PSLOT(0x42cdd8);
+                    if (m != NULL) {
+                        PSLOT(0x42cdd8) = m->sonraki;
+                        if (m->sonraki != NULL)
+                            cont = 1;
+                        else
+                            PSLOT(0x42cdd8) = PSLOT(0x42cddc);
+                    }
+                } while (cont);
             }
-        } while (cont);
-    }
 
-    sub_407a40();
-    sub_407db0();
-    if (D32(0x431c48) == 1) {
-        sub_408c20();
-    } else if (D32(0x431c48) > 1) {
-        if (D32(0x42cdd4) != 0) {
-            D32(0x42cdd4) = 0;
-            sub_403370(0x15);
+            if (first_sub) {
+                sub_406e10();
+            }
+
+            /* raketi enterpole ederek çiz */
+            D32(0x42cdec) = prev_rx + (int32_t)((curr_rx - prev_rx) * alpha);
+            sub_4067b0();
+            D32(0x42cdec) = curr_rx;
+
+            /* topları enterpole ederek çiz */
+            P3_TOP = P3_BAS;
+            if (P3_BAS != NULL) {
+                do {
+                    DXTop *t = P3_TOP;
+                    int32_t tx = t->eski_x + (int32_t)((t->x - t->eski_x) * alpha);
+                    int32_t ty = t->eski_y + (int32_t)((t->y - t->eski_y) * alpha);
+                    sub_401080(t->sprite, tx, ty);
+                    cont = 0;
+                    t = P3_TOP;
+                    if (t != NULL) {
+                        P3_TOP = t->next;
+                        if (t->next != NULL)
+                            cont = 1;
+                        else
+                            P3_TOP = P3_BAS;
+                    }
+                } while (cont);
+            }
+
+            /* düşen kapsülleri (bonusları) her alt-karede enterpole ederek çiz */
+            {
+                P4Kapsul *k = (P4Kapsul *)PSLOT(0x431c54);
+                while (k != NULL) {
+                    int32_t kx = (k->x - k->dx) + (int32_t)(k->dx * alpha);
+                    int32_t ky = (k->y - k->dy) + (int32_t)(k->dy * alpha);
+                    sub_401140(k->kare, kx, ky);
+                    k = k->sonraki;
+                }
+            }
+
+            if (first_sub) {
+                sub_407db0();
+                if (D32(0x431c48) == 1) {
+                    sub_408c20();
+                } else if (D32(0x431c48) > 1) {
+                    if (D32(0x42cdd4) != 0) {
+                        D32(0x42cdd4) = 0;
+                        sub_403370(0x15);
+                    }
+                }
+                sub_408ed0();
+                first_sub = 0;
+            }
+
+            if (D32(0x417a04) == 0) {
+                if (D32(0x4349c8) == 0) {
+                    dx_flip();
+                    D32(0x42c13c) = 1 - D32(0x42c13c);
+                    if (D32(0x4349c0) == 0)
+                        sub_402240(1);
+                } else {
+                    sub_402240(1);
+                    sub_401700();
+                }
+            }
+
+            if (alpha >= 1.0)
+                break;
         }
+        s_tick_start = next_tick;
     }
-    sub_408ed0();
-    if (D32(0x417a04) == 0)
-        sub_401650();
     if (sub_40db80(D32(0x431cac), 0x14) != 0) {
         sub_402af0(0xe0, 0xe7, 1);
         D32(0x431cac) = sub_40db20();

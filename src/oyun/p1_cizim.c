@@ -34,7 +34,6 @@ void p1_dikey_bosluk_bekle(void)
     if (p1_palet_kirli) {
         p1_palet_kirli = 0;
         dx_present();
-        return;
     }
     uint64_t f = plat_perf_freq();
     uint64_t donem = f / 60;
@@ -204,6 +203,18 @@ void sub_401640(DDSurf *hedef)
 /* 0x401650: kareyi bitirir: tam ekranda kare zamanını bekleyip Flip, pencerede kirli dikdörtgenleri kopyalar */
 void sub_401650(void)
 {
+    {
+        static uint64_t s_menu_next = 0;
+        uint64_t freq = plat_perf_freq();
+        uint64_t per = freq / 60;
+        uint64_t now = plat_perf_counter();
+        if (s_menu_next == 0 || now > s_menu_next + per * 4) s_menu_next = now;
+        s_menu_next += per;
+        while ((now = plat_perf_counter()) < s_menu_next) {
+            uint64_t ms = (s_menu_next - now) * 1000 / freq;
+            if (ms > 1) plat_sleep_ms((uint32_t)(ms - 1));
+        }
+    }
     if (D32(0x4349c8) == 0) {
         uint32_t t = DU32(0x42c140);
         if (t == 0) {

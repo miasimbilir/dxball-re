@@ -12,6 +12,7 @@ typedef struct Ayarlar {
     int yan;         /* YAN_KAPALI / YAN_BANTLAR / YAN_YANSIMA */
     int esc;         /* 1 Esc duraklatma menüsü, 0 özgün Esc */
     int crt;         /* 1 tarama çizgileri */
+    int fps;         /* 1 sınırsız FPS, 0 60 Hz */
     int ses;         /* efekt düzeyi 0..10 */
     int muzik;       /* müzik düzeyi 0..10 */
     int tv_ses;      /* eski TV hoparlörü ses filtresi  (kaydedilmez: crt'den türetilir) */
