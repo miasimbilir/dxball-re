@@ -34,7 +34,6 @@ void p1_dikey_bosluk_bekle(void)
     if (p1_palet_kirli) {
         p1_palet_kirli = 0;
         dx_present();
-        return;
     }
     uint64_t f = plat_perf_freq();
     uint64_t donem = f / 60;
