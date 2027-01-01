@@ -72,9 +72,10 @@ void sub_4044d0(void)
 
         /* İlk alt-karede statik parçacıkları/kıvılcımları bir kez ilerlet */
         int first_sub = 1;
+        int unlocked = plat_fps_unlocked();
         for (;;) {
             now = plat_perf_counter();
-            double alpha = (tick_len > 0 && now < next_tick)
+            double alpha = (unlocked && tick_len > 0 && now < next_tick)
                 ? (double)(now - s_tick_start) / (double)tick_len
                 : 1.0;
             if (alpha < 0.0) alpha = 0.0;

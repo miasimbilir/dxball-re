@@ -145,6 +145,28 @@
       ]
     },
     {
+      "id": "fps",
+      "label": "Framerate",
+      "group": "Video",
+      "defaults": {
+        "fps": "1"
+      },
+      "choices": [
+        {
+          "label": "Unlocked (VSync)",
+          "set": {
+            "fps": "1"
+          }
+        },
+        {
+          "label": "60 Hz (original)",
+          "set": {
+            "fps": "0"
+          }
+        }
+      ]
+    },
+    {
       "id": "sides",
       "label": "Wide screen sides",
       "group": "Video",

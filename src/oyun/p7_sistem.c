@@ -1300,7 +1300,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "DX-Ball: görüntü/ses sistemi başlatılamadı.\n");
         return 1;
     }
-    plat_set_crt(ay.crt); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
+    plat_set_crt(ay.crt); plat_set_fps_unlocked(ay.fps); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
     if (!hemen) {
         int secim = baslangic_ekrani(&ay, katman);
         if (secim == 0) { plat_shutdown(); return 0; }
@@ -1309,7 +1309,7 @@ int main(int argc, char **argv)
     }
     if (ay.dil != DIL_EN && katman[ay.dil]) { plat_set_overlay_dir(katman[ay.dil]); ceviri_yukle(); }
     esc_menu_etkin(ay.esc);
-    plat_set_yan_sus(ay.yan); plat_set_crt(ay.crt); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
+    plat_set_yan_sus(ay.yan); plat_set_crt(ay.crt); plat_set_fps_unlocked(ay.fps); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
     /* CRT filtresi görüntüyle birlikte sesi de eskitir: açıkken müzik yazılım sentezleyiciyle
      * (GeneralUser GS) çalınır ve efektlerle birlikte eski TV hoparlörü filtresinden geçer;
      * kapalıyken her şey özgün (sistemin MIDI sentezleyicisi, filtre yok). */

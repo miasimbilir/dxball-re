@@ -89,6 +89,8 @@ enum { YAN_KAPALI = 0, YAN_BANTLAR = 1, YAN_YANSIMA = 2 };
 void plat_set_yan_sus(int kip);
 /* CRT görünümü: tarama çizgileri (0 kapalı, 1 açık) */
 void plat_set_crt(int acik);
+void plat_set_fps_unlocked(int acik);
+int  plat_fps_unlocked(void);
 int  plat_yan_sus(void);
 void plat_debug_screenshot(const char *bmp_path);   /* sıradaki plat_present karesini kaydet */
 

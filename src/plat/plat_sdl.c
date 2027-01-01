@@ -45,6 +45,21 @@ static const char *IMLEC[] = {
 };
 void plat_imlec_goster(int goster) { g_imlec = goster; }
 static int           g_pace60;       /* 1: sunumu zamanlayıcıyla 60 Hz'e sabitle */
+static int           g_fps_unlocked = 1;
+int  plat_fps_unlocked(void) { return g_fps_unlocked; }
+void plat_set_fps_unlocked(int acik) {
+    g_fps_unlocked = acik != 0;
+    if (!g_ren) return;
+    if (g_fps_unlocked) {
+        g_pace60 = 0;
+        SDL_SetRenderVSync(g_ren, 1);
+    } else {
+        const SDL_DisplayMode *dm = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(g_win));
+        float hz = dm ? dm->refresh_rate : 0.f;
+        g_pace60 = !(hz >= 59.f && hz <= 61.f);
+        SDL_SetRenderVSync(g_ren, g_pace60 ? 0 : 1);
+    }
+}
 static uint64_t      g_next_ns;
 static int           g_oto;          /* DXB_OTO: gizli pencere, fare yakalanmaz (otomatik sınama) */
 static char          g_shot[1024];   /* doluysa sıradaki karenin görüntüsü buraya kaydedilir */
