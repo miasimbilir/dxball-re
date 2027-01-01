@@ -9,6 +9,7 @@ Windows, macOS and Linux, so it runs natively without DirectX 5 or compatibility
 
 ## What it adds
 
+- **High frame rate** - unlocks the framerate to run at 120FPS and beyond
 - **Sharp scaling** to any window size or full screen, with optional side decorations for wide screens.
 - **CRT filter** (scanlines, curved glass, glow). When it is on, the music and sound go through an old TV speaker too.
 - **Settings screen** before the game: display, language, side decorations, CRT, pause menu, sound and music volume.
