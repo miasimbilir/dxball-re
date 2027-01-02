@@ -11,6 +11,7 @@
 #include "oyun.h"
 #include "ek_baslangic.h"
 #include "ek_devam.h"
+#include "ek_boards.h"
 #include <SDL3/SDL.h>
 #include <math.h>
 
@@ -37,6 +38,7 @@ void ayarlar_oku(Ayarlar *a)
 {
     a->tam_ekran = 1; a->dil = sistem_dili(); a->dil_oto = 1; a->yan = YAN_BANTLAR; a->esc = 1;
     a->crt = 0; a->ses = 10; a->muzik = 10; a->sentez = 0; a->tv_ses = 0;
+    a->boards[0] = 0; a->light = 0;
     FILE *f = plat_fopen_save("settings.ini", "rb");
     if (!f) return;
     char satir[128];
@@ -49,6 +51,11 @@ void ayarlar_oku(Ayarlar *a)
             for (int k = 0; k < DIL_SAY; k++)
                 if (!strncmp(satir + 4, DIL_KOD[k], 2)) { a->dil = k; a->dil_oto = 0; }
         }
+        else if (!strncmp(satir, "boards=", 7)) {
+            satir[strcspn(satir, "\r\n")] = 0;
+            snprintf(a->boards, sizeof a->boards, "%.63s", satir + 7);
+        }
+        else if (sscanf(satir, "light=%d", &v) == 1) a->light = v != 0;
         else if (sscanf(satir, "yan=%d", &v) == 1 && v >= 0 && v <= 2) a->yan = v;
         else if (sscanf(satir, "esc=%d", &v) == 1) a->esc = v != 0;
         else if (sscanf(satir, "crt=%d", &v) == 1) a->crt = v != 0;
@@ -62,8 +69,8 @@ void ayarlar_yaz(const Ayarlar *a)
 {
     FILE *f = plat_fopen_save("settings.ini", "wb");
     if (!f) return;
-    fprintf(f, "# DX-Ball recomp ayarlari\ntam_ekran=%d\ndil=%s\nyan=%d\nesc=%d\ncrt=%d\nses=%d\nmuzik=%d\n",
-            a->tam_ekran, a->dil_oto ? "auto" : DIL_KOD[a->dil], a->yan, a->esc, a->crt, a->ses, a->muzik);
+    fprintf(f, "# DX-Ball recomp ayarlari\ntam_ekran=%d\ndil=%s\nyan=%d\nesc=%d\ncrt=%d\nses=%d\nmuzik=%d\nboards=%s\nlight=%d\n",
+            a->tam_ekran, a->dil_oto ? "auto" : DIL_KOD[a->dil], a->yan, a->esc, a->crt, a->ses, a->muzik, a->boards, a->light);
     fclose(f);
 }
 
@@ -84,8 +91,9 @@ static void takim_bosalt(YaziTakimi *t)
     yazi_bosalt(&t->baslik); yazi_bosalt(&t->satir); yazi_bosalt(&t->dugme); yazi_bosalt(&t->kucuk);
 }
 
-#define AYAR_SAY 7          /* görüntü, dil, yan süs, CRT (görüntü + ses), Esc menüsü, ses, müzik */
-#define SATIR_Y(i) (162 + (i) * 28)
+/* satırlar: görüntü, dil, bölüm paketi, yan süs, CRT (görüntü + ses), top ışığı, Esc menüsü, ses, müzik */
+enum { A_GORUNTU, A_DIL, A_BOLUM, A_YAN, A_CRT, A_ISIK, A_ESC, A_SES, A_MUZIK, AYAR_SAY };
+#define SATIR_Y(i) (155 + (i) * 24)
 
 const char *g_ses_bankasi;
 #define DEGER_X 430
@@ -114,22 +122,22 @@ static void bantlar(uint32_t *buf, float t)
 /* Açılış ekranının metinleri, dil başına (UTF-8; yazı tipi koduna T() çevirir) */
 typedef struct {
     const char *etiket[AYAR_SAY];
-    const char *pencere[2], *dil, *yan[3], *crt[2], *esc[2], *kapali;
+    const char *pencere[2], *dil, *yan[3], *crt[2], *esc[2], *kapali, *ozgun_bolum, *bolum_ipucu;
     const char *ayarlar, *devam, *basla, *cikis, *imza, *ipucu;
 } Metinler;
 
 static const Metinler M[DIL_SAY] = {
-    {   { "DISPLAY:", "LANGUAGE:", "SIDES:", "CRT FILTER:", "ESC MENU:", "SOUND:", "MUSIC:" },
-        { "WINDOW", "FULLSCREEN" }, "ENGLISH", { "OFF", "COPPER BARS", "AMBIENT" }, { "OFF", "ON" }, { "ORIGINAL", "ON" }, "OFF",
+    {   { "DISPLAY:", "LANGUAGE:", "BOARDS:", "SIDES:", "CRT FILTER:", "BALL LIGHT:", "ESC MENU:", "SOUND:", "MUSIC:" },
+        { "WINDOW", "FULLSCREEN" }, "ENGLISH", { "OFF", "COPPER BARS", "AMBIENT" }, { "OFF", "ON" }, { "ORIGINAL", "ON" }, "OFF", "ORIGINAL", "Your own .bds files go in saves/boards",
         "SETTINGS", "CONTINUE - LEVEL %d", "START GAME", "QUIT", "Recomp: MiAsimBilir", "Mouse or arrow keys, Enter" },
-    {   { "GÖRÜNTÜ:", "DİL:", "YAN SÜS:", "CRT FİLTRESİ:", "ESC MENÜSÜ:", "SES:", "MÜZİK:" },
-        { "PENCERE", "TAM EKRAN" }, "TÜRKÇE", { "KAPALI", "RENK BANTLARI", "YANSIMA" }, { "KAPALI", "AÇIK" }, { "ORİJİNAL", "AÇIK" }, "KAPALI",
+    {   { "GÖRÜNTÜ:", "DİL:", "BÖLÜMLER:", "YAN SÜS:", "CRT FİLTRESİ:", "TOP IŞIĞI:", "ESC MENÜSÜ:", "SES:", "MÜZİK:" },
+        { "PENCERE", "TAM EKRAN" }, "TÜRKÇE", { "KAPALI", "RENK BANTLARI", "YANSIMA" }, { "KAPALI", "AÇIK" }, { "ORİJİNAL", "AÇIK" }, "KAPALI", "ORİJİNAL", "Kendi .bds dosyaların: saves/boards klasörü",
         "AYARLAR", "DEVAM ET - BÖLÜM %d", "OYUNA BAŞLA", "ÇIKIŞ", "Recomp & Çeviri: MiAsimBilir", "Fare ya da yön tuşları, Enter" },
-    {   { "AFFICHAGE :", "LANGUE :", "BORDURES :", "FILTRE CRT :", "MENU ÉCHAP :", "SON :", "MUSIQUE :" },
-        { "FENÊTRE", "PLEIN ÉCRAN" }, "FRANÇAIS", { "AUCUNE", "BANDES COPPER", "REFLET" }, { "NON", "OUI" }, { "ORIGINAL", "ACTIVÉ" }, "COUPÉ",
+    {   { "AFFICHAGE :", "LANGUE :", "TABLEAUX :", "BORDURES :", "FILTRE CRT :", "LUMIÈRE :", "MENU ÉCHAP :", "SON :", "MUSIQUE :" },
+        { "FENÊTRE", "PLEIN ÉCRAN" }, "FRANÇAIS", { "AUCUNE", "BANDES COPPER", "REFLET" }, { "NON", "OUI" }, { "ORIGINAL", "ACTIVÉ" }, "COUPÉ", "ORIGINAUX", "Vos fichiers .bds : dossier saves/boards",
         "RÉGLAGES", "CONTINUER - NIVEAU %d", "COMMENCER", "QUITTER", "Recomp et traduction : MiAsimBilir", "Souris ou flèches, Entrée" },
-    {   { "PANTALLA:", "IDIOMA:", "BORDES:", "FILTRO CRT:", "MENÚ ESC:", "SONIDO:", "MÚSICA:" },
-        { "VENTANA", "PANTALLA COMPLETA" }, "ESPAÑOL", { "NO", "BANDAS COPPER", "REFLEJO" }, { "NO", "SÍ" }, { "ORIGINAL", "ACTIVADO" }, "APAGADO",
+    {   { "PANTALLA:", "IDIOMA:", "TABLEROS:", "BORDES:", "FILTRO CRT:", "LUZ:", "MENÚ ESC:", "SONIDO:", "MÚSICA:" },
+        { "VENTANA", "PANTALLA COMPLETA" }, "ESPAÑOL", { "NO", "BANDAS COPPER", "REFLEJO" }, { "NO", "SÍ" }, { "ORIGINAL", "ACTIVADO" }, "APAGADO", "ORIGINALES", "Tus archivos .bds: carpeta saves/boards",
         "AJUSTES", "CONTINUAR - NIVEL %d", "EMPEZAR", "SALIR", "Recomp y traducción: MiAsimBilir", "Ratón o flechas, Intro" },
 };
 
@@ -141,18 +149,20 @@ static const char *etiket(int i, int dil) { return M_(dil, M[dil].etiket[i]); }
 static const char *deger(int i, const Ayarlar *a, int dil)
 {
     const Metinler *m = &M[dil];
-    if (i >= 5) {                                   /* ses / müzik: 0 KAPALI, 1..10 sayı */
+    if (i == A_SES || i == A_MUZIK) {                                   /* ses / müzik: 0 KAPALI, 1..10 sayı */
         static char b[2][16];
-        int v = i == 5 ? a->ses : a->muzik;
+        int s = i == A_MUZIK, v = s ? a->muzik : a->ses;
         if (v == 0) return M_(dil, m->kapali);
-        snprintf(b[i - 5], sizeof b[0], "%d", v);
-        return b[i - 5];
+        snprintf(b[s], sizeof b[0], "%d", v);
+        return b[s];
     }
     switch (i) {
-    case 0: return M_(dil, m->pencere[a->tam_ekran]);
-    case 1: return M_(dil, m->dil);
-    case 2: return M_(dil, m->yan[a->yan]);
-    case 3: return M_(dil, m->crt[a->crt]);
+    case A_GORUNTU: return M_(dil, m->pencere[a->tam_ekran]);
+    case A_DIL: return M_(dil, m->dil);
+    case A_BOLUM: return boards_find(a->boards) >= 0 ? boards_label(a->boards) : M_(dil, m->ozgun_bolum);
+    case A_YAN: return M_(dil, m->yan[a->yan]);
+    case A_CRT: return M_(dil, m->crt[a->crt]);
+    case A_ISIK: return M_(dil, m->crt[a->light]);
     default: return M_(dil, m->esc[a->esc]);
     }
 }
@@ -175,19 +185,25 @@ static void duzey_degistir(int *v, int yon)
 static void degistir(Ayarlar *a, int i, int yon, const int *dil_var)
 {
     switch (i) {
-    case 0: a->tam_ekran = !a->tam_ekran; plat_set_fullscreen(a->tam_ekran); break;
-    case 1:   /* kurulabilen diller arasında döner; oyuncu seçince sistem dili artık izlenmez */
+    case A_GORUNTU: a->tam_ekran = !a->tam_ekran; plat_set_fullscreen(a->tam_ekran); break;
+    case A_DIL:   /* kurulabilen diller arasında döner; oyuncu seçince sistem dili artık izlenmez */
         a->dil_oto = 0;
         for (int k = 0; k < DIL_SAY; k++) {
             a->dil = (a->dil + (yon < 0 ? DIL_SAY - 1 : 1)) % DIL_SAY;
             if (dil_var[a->dil]) break;
         }
         break;
-    case 2: a->yan = (a->yan + (yon < 0 ? 2 : 1)) % 3; plat_set_yan_sus(a->yan); break;
-    case 3: a->crt = !a->crt; plat_set_crt(a->crt); snd_tv_filtresi(a->crt); break;   /* CRT: görüntü + eski TV sesi */
-    case 4: a->esc = !a->esc; break;
-    case 5: duzey_degistir(&a->ses, yon); snd_ana_duzey(a->ses); break;
-    case 6: duzey_degistir(&a->muzik, yon); mus_duzey(a->muzik); break;
+    case A_BOLUM: {   /* özgün bölümler, sonra bulunan paketler */
+        int n = boards_count() + 1, k = (boards_find(a->boards) + 1 + (yon < 0 ? n - 1 : 1)) % n;
+        snprintf(a->boards, sizeof a->boards, "%s", boards_name(k - 1));
+        break;
+    }
+    case A_YAN: a->yan = (a->yan + (yon < 0 ? 2 : 1)) % 3; plat_set_yan_sus(a->yan); break;
+    case A_CRT: a->crt = !a->crt; plat_set_crt(a->crt); snd_tv_filtresi(a->crt); break;   /* CRT: görüntü + eski TV sesi */
+    case A_ISIK: a->light = !a->light; break;
+    case A_ESC: a->esc = !a->esc; break;
+    case A_SES: duzey_degistir(&a->ses, yon); snd_ana_duzey(a->ses); break;
+    case A_MUZIK: duzey_degistir(&a->muzik, yon); mus_duzey(a->muzik); break;
     }
 }
 
@@ -206,7 +222,7 @@ static void dugmeleri_kur(Dugmeler *d, int devam_var)
 
 static int oge_bul(int x, int y, const Dugmeler *d)
 {
-    for (int i = 0; i < AYAR_SAY; i++) if (y >= SATIR_Y(i) - 20 && y <= SATIR_Y(i) + 6 && x >= 40 && x < 600) return i;
+    for (int i = 0; i < AYAR_SAY; i++) if (y >= SATIR_Y(i) - 18 && y <= SATIR_Y(i) + 5 && x >= 40 && x < 600) return i;
     for (int j = 0; j < d->say; j++) if (y >= d->y[j] - 28 && y <= d->y[j] + 6 && x >= 120 && x < 520) return AYAR_SAY + j;
     return -1;
 }
@@ -240,7 +256,7 @@ int baslangic_ekrani(Ayarlar *a, const char *const katman[DIL_SAY])
 
     while (sonuc < 0) {
         PlatEvent e;
-        while (plat_poll_event(&e)) {
+        while (sonuc < 0 && plat_poll_event(&e)) {
             int dugme = -1;
             if (e.type == PEV_QUIT) sonuc = 0;
             else if (e.type == PEV_KEYDOWN) {
@@ -258,7 +274,7 @@ int baslangic_ekrani(Ayarlar *a, const char *const katman[DIL_SAY])
                 if (i >= 0 && i < AYAR_SAY) { secim = i; degistir(a, i, x < DEGER_X ? -1 : 1, dil_var); }
                 else if (i >= AYAR_SAY) dugme = dg.tur[i - AYAR_SAY];
             }
-            if (dugme == DG_DEVAM) sonuc = 2;
+            if (dugme == DG_DEVAM) { sonuc = 2; snprintf(a->boards, sizeof a->boards, "%s", dv.boards); }   /* kaydın paketi */
             else if (dugme == DG_BASLA) sonuc = 1;
             else if (dugme == DG_CIKIS) sonuc = 0;
         }
@@ -272,12 +288,12 @@ int baslangic_ekrani(Ayarlar *a, const char *const katman[DIL_SAY])
         memset(buf, 0, sizeof(uint32_t) * PLAT_W * PLAT_H);
         bantlar(buf, (float)plat_ticks_ms() / 1000.f);
         yaz_orta(&k->baslik, buf, 320, 92, "DX-BALL", RENK_NORMAL);
-        yaz_orta(&k->satir, buf, 320, 132, M_(dl, m->ayarlar), RENK_NORMAL);
+        yaz_orta(&k->satir, buf, 320, 126, M_(dl, m->ayarlar), RENK_NORMAL);
         for (int i = 0; i < AYAR_SAY; i++) {
             int kip = i == secim ? RENK_PARLAK : RENK_NORMAL;
-            if ((i == 1 && !katman_var)) kip = RENK_SOLUK;
+            if ((i == A_DIL && !katman_var) || (i == A_BOLUM && !boards_count())) kip = RENK_SOLUK;
             yaz(&k->satir, buf, 60, SATIR_Y(i), etiket(i, dl), kip);
-            if (i == 1) {   /* dilin hemen yanında piksel bayrak, oklar dışta: "< TÜRKÇE [bayrak] >" */
+            if (i == A_DIL) {   /* dilin hemen yanında piksel bayrak, oklar dışta: "< TÜRKÇE [bayrak] >" */
                 char sol[96]; snprintf(sol, sizeof sol, "< %s", deger(i, a, dl));
                 int ws = genislik(&k->satir, sol), wsag = genislik(&k->satir, ">");
                 int bosluk = 8, w = ws + bosluk + 22 + bosluk + wsag;
@@ -302,7 +318,7 @@ int baslangic_ekrani(Ayarlar *a, const char *const katman[DIL_SAY])
         }
         /* imza (kullanıcı isteği): çevirili dillerde recomp + çeviri, orijinalde yalnız recomp */
         yaz(&k->kucuk, buf, 6, 474, M_(dl, m->imza), RENK_NORMAL);
-        const char *ip = M_(dl, m->ipucu);
+        const char *ip = M_(dl, secim == A_BOLUM ? m->bolum_ipucu : m->ipucu);
         yaz(&k->kucuk, buf, 634 - genislik(&k->kucuk, ip), 474, ip, RENK_NORMAL);
         plat_present_rgb(buf);
     }

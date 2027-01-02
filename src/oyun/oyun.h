@@ -10,6 +10,7 @@
 #include "crt.h"
 #include "dx.h"
 #include "ceviri.h"
+#include "ek_boards.h"
 
 /* Parça başlıkları: her parça yalnız kendi işlevlerinin bildirimlerini yazar. */
 #if __has_include("p1_cizim.h")

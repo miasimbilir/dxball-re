@@ -13,6 +13,8 @@ typedef struct Ayarlar {
     int esc;         /* 1 Esc duraklatma menüsü, 0 özgün Esc */
     int crt;         /* 1 tarama çizgileri */
     int ses;         /* efekt düzeyi 0..10 */
+    char boards[64]; /* board pack (file name without .bds), "" = the game's own boards */
+    int light;       /* 1: ball light (ek_light.c) */
     int muzik;       /* müzik düzeyi 0..10 */
     int tv_ses;      /* eski TV hoparlörü ses filtresi  (kaydedilmez: crt'den türetilir) */
     int sentez;      /* 1 yazılım sentezleyici (GeneralUser GS) (kaydedilmez: crt'den türetilir) */

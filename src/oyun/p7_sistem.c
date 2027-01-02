@@ -4,6 +4,8 @@
 #include "ek_devam.h"
 #include "ek_katman.h"
 #include "ek_hazirla.h"
+#include "ek_light.h"
+#include "ek_giris_bayrak.h"
 
 /* p7: sistem parçası (0x40b2d0-0x40dbf0) + main.
  * Ayrıntılar: cozumleme/notlar_p7.md */
@@ -1132,6 +1134,19 @@ static int p7_oyun_exe_bul(const char *dizin, char *yol, size_t n)
     return mem_exe_tanidik_boy(boy);
 }
 
+/* Ek özellikler, sunulan her kareden hemen önce: giriş bayrakları (kararmaya uyar) ve top ışığı */
+static void p7_kare_oncesi(void)
+{
+    if (getenv("DXB_PILOT") && D32(0x431fd0) == 1) {   /* sınama: imleç düşen en alttaki topu izler */
+        DXTop *b = NULL;
+        for (DXTop *t = (DXTop *)PSLOT(0x431c24); t; t = t->next)
+            if (!b || (t->vy > 0) * 1000 + t->y > (b->vy > 0) * 1000 + b->y) b = t;
+        if (b) plat_set_cursor(b->x + 5 + (int)(sinf(plat_ticks_ms() / 700.f) * 26), 300);
+    }
+    giris_bayrak_kare(DU32(0x431fd0) == 4);
+    light_frame();
+}
+
 /* WinMain (0x40d010) yerine giriş noktası */
 int main(int argc, char **argv)
 {
@@ -1294,6 +1309,15 @@ int main(int argc, char **argv)
         katman[d] = katman[d] && !ingilizce ? katman_hazirla(DIL_KOD[d], katman[d], dizin) : NULL;
     if (ingilizce || ay.dil < 0 || ay.dil >= DIL_SAY || !katman[ay.dil]) ay.dil = DIL_EN;
     if (ozgun_esc) ay.esc = 0;
+    boards_scan(plat_base_path());
+    if (getenv("DXB_BOARDS")) snprintf(ay.boards, sizeof ay.boards, "%s", getenv("DXB_BOARDS"));   /* sınama */
+    if (getenv("DXB_LIGHT")) ay.light = atoi(getenv("DXB_LIGHT")) != 0;                            /* sınama */
+    {
+        static char sd[1200];
+        if (veri_dizini()) snprintf(sd, sizeof sd, "%s/screenshots", veri_dizini());
+        else snprintf(sd, sizeof sd, "%sscreenshots", plat_kayit_dizini() ? plat_kayit_dizini() : "");
+        plat_set_screenshot_dir(sd);
+    }
     if (getenv("DXB_CRT")) ay.crt = atoi(getenv("DXB_CRT")) != 0;   /* sınama: açılış ekranından önce */
     plat_set_yan_sus(ay.yan);
     if (plat_init("DX-Ball RE", ay.tam_ekran) != 0) {
@@ -1309,6 +1333,9 @@ int main(int argc, char **argv)
     }
     if (ay.dil != DIL_EN && katman[ay.dil]) { plat_set_overlay_dir(katman[ay.dil]); ceviri_yukle(); }
     esc_menu_etkin(ay.esc);
+    boards_select(ay.boards);          /* devam seçildiyse kaydın paketi (baslangic_ekrani ayarladı) */
+    light_enable(ay.light);
+    plat_set_frame_hook(p7_kare_oncesi);
     plat_set_yan_sus(ay.yan); plat_set_crt(ay.crt); snd_ana_duzey(ay.ses); mus_duzey(ay.muzik);
     /* CRT filtresi görüntüyle birlikte sesi de eskitir: açıkken müzik yazılım sentezleyiciyle
      * (GeneralUser GS) çalınır ve efektlerle birlikte eski TV hoparlörü filtresinden geçer;

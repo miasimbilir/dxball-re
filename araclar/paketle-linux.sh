@@ -18,9 +18,10 @@ SDL=$(ldd "$B/dxball" | awk '/libSDL3\.so/ {print $3; exit}')
 cp -L "$SDL" "$D/$(basename "$SDL")"
 cp ceviri/veri/METINLER.TXT "$D/tr/"
 for d in fr es; do mkdir -p "$D/$d"; cp ceviri/diller/$d/METINLER.TXT "$D/$d/"; done
+mkdir -p "$D/boards"; cp boards/dx-ball-re.bds "$D/boards/"
 cp ucuncu/generaluser-gs/GeneralUser-GS.sf2 "$D/"
 cp paket/lisanslar/*.txt "$D/Lisanslar/"
-for l in /usr/share/doc/libsdl3*/copyright; do [ -f "$l" ] && cp "$l" "$D/Lisanslar/SDL3-zlib.txt" && break; done
+for l in ucuncu/sdl3/licenses/SDL3/LICENSE.txt /usr/share/doc/libsdl3*/copyright; do [ -f "$l" ] && cp "$l" "$D/Lisanslar/SDL3-zlib.txt" && break; done
 cp paket/windows/recomplauncher.json "$D/"
 cat > "$D/README.txt" <<TXT
 DX-Ball RE $SURUM (Linux x86-64)

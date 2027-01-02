@@ -68,7 +68,8 @@
   "saves": [
     "{data}/saves/score.dat",
     "{data}/saves/continue.ini",
-    "{data}/saves/settings.ini"
+    "{data}/saves/settings.ini",
+    "{data}/saves/boards"
   ],
   "folders": {
     "game": [
@@ -84,6 +85,16 @@
     "saves": [
       {
         "path": "{data}/saves"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/saves/boards"
+      }
+    ],
+    "screenshots": [
+      {
+        "path": "{data}/screenshots"
       }
     ]
   },
@@ -140,6 +151,29 @@
           "label": "On",
           "set": {
             "crt": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "light",
+      "label": "Ball light",
+      "group": "Video",
+      "help": "The ball, explosions and capsules light up the bricks around them, and bricks cast shadows.",
+      "defaults": {
+        "light": "0"
+      },
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "light": "0"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "light": "1"
           }
         }
       ]
@@ -264,6 +298,18 @@
         "step": 1,
         "format": "%d"
       }
+    }
+  ],
+  "actions": [
+    {
+      "id": "boards",
+      "label": "Open Boards Folder",
+      "open": "mods"
+    },
+    {
+      "id": "screenshots",
+      "label": "Open Screenshots Folder",
+      "open": "screenshots"
     }
   ]
 }

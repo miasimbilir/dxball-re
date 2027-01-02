@@ -8,13 +8,16 @@ KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(KOK)
 surum = re.search(r'#define DXB_SURUM\s+"([^"]+)"', open('src/oyun/surum.h', encoding='utf-8').read()).group(1)
 OKUBENI = f"""DX-Ball RE {surum}
-A recompilation of DX-Ball 1.09 (1996-1998, Michael P. Welch) for today's PCs, with Turkish, French and Spanish translations (French and Spanish are new in 0.2.0 and still need a native speaker's review).
+A recompilation of DX-Ball 1.09 (1996-1998, Michael P. Welch) for today's PCs, with Turkish, French and Spanish translations (French and Spanish still need a native speaker's review).
 
 You need your own copy of DX-Ball 1.07 or 1.09 (the game folder, its .zip, or the original
 dxball19.exe setup file). No game files are included here.
 
 With RecompLauncher: add the recomp, point it at your copy, press Play.
 By hand: run  dxball.exe --prepare --game=<your copy>  once, then start dxball.exe.
+
+Boards: pick DX BALL RE (12 new boards) in the settings, or put your own .bds files in saves/boards.
+F9 saves a screenshot.
 
 Recomp and translations: MiAsimBilir. DX-Ball (c) 1996-1998 Michael P. Welch.
 Third-party: SDL3 (zlib), TinySoundFont (MIT), GeneralUser GS (see Lisanslar/).
@@ -29,6 +32,7 @@ dosyalar = [
     ('paket/lisanslar/TinySoundFont-MIT.txt', 'Lisanslar/TinySoundFont-MIT.txt'),
     ('paket/lisanslar/GeneralUser-GS-LICENSE.txt', 'Lisanslar/GeneralUser-GS-LICENSE.txt'),
     ('ucuncu/sdl3/licenses/SDL3/LICENSE.txt', 'Lisanslar/SDL3-zlib.txt'),
+    ('boards/dx-ball-re.bds', 'boards/dx-ball-re.bds'),   # kendi çizdiğimiz bölümler (araclar/make_boards.py)
     ('paket/windows/recomplauncher.json', 'recomplauncher.json'),
 ]
 # oyun dosyası denetimi: hiçbir paket dosyası oyunun (1.07/1.09) dosyalarıyla aynı olmamalı

@@ -49,7 +49,7 @@ else()
     add_executable(dxball ${OYUN_KAYNAK})
     if(UNIX AND NOT APPLE)
         # Linux paketinde libSDL3.so.0 programın yanında durur
-        set_target_properties(dxball PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN")
+        set_target_properties(dxball PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "$ORIGIN")
     endif()
 endif()
 target_include_directories(dxball PRIVATE src/oyun)

@@ -616,6 +616,7 @@ void sub_403d50(const char *ad)
     PSLOT(0x434964) = crt_fopen(ad, (const char *)DPTR(0x416060));   /* "rb" */
     if (PSLOT(0x434964) == NULL)
         return;
+    if (boards_selected()[0]) memset(DPTR(0x42cdf8), 0, 0x4e20);   /* ek: paket 50 bölümden kısa olabilir */
     fread(DPTR(0x42cdf8), 1, 0x4e20, (FILE *)PSLOT(0x434964));
     fclose((FILE *)PSLOT(0x434964));
 }

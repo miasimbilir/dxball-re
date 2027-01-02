@@ -669,9 +669,6 @@ void sub_40ab10(void)
     case 4: sub_40a510(); break;
     default: break;
     }
-    /* geçiş istendiyse (0x431fc8) bayraklar hemen kalkar: geçişin kararma/aydınlanma döngüleri
-     * bu işleve dönmeden ekranı çizer, kaplama orada güncellenemez */
-    giris_bayrak_kare(DU32(0x431fd0) == 4 && D32(0x431fc8) == 0);
     if (D32(0x431fc8) != 0) {
         sub_40aca0(1);
         D32(0x431fd0) = D32(0x431fc4);

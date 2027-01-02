@@ -1,5 +1,6 @@
 #include "crt.h"
 #include "plat.h"
+#include "ek_boards.h"
 
 static uint32_t g_seed = 1;
 
@@ -48,6 +49,7 @@ FILE *crt_fopen(const char *name, const char *mode)
 {
     const char *b = name;
     if (!strncmp(b, "..\\", 3)) b += 3;
+    if (boards_owns(b)) return boards_fopen(b, mode);   /* extra: a board pack and its own scores */
     if (is_save_file(b)) return plat_fopen_save(b, mode);
     return plat_fopen(b, mode);
 }

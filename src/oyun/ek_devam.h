@@ -3,7 +3,7 @@
 #define DXB_EK_DEVAM_H
 #include <stdint.h>
 
-typedef struct Devam { int bolum; uint32_t skor; int can; } Devam;
+typedef struct Devam { int bolum; uint32_t skor; int can; char boards[64]; } Devam;   /* boards: paket adı, "" özgün */
 
 int  devam_oku(Devam *d);        /* 1: geçerli kayıt var */
 int  devam_kaydet(void);         /* oyun sırasında bölüm/skor/can kaydeder */

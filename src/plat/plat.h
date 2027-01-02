@@ -140,6 +140,13 @@ int  plat_key_down(int vk);                /* GetAsyncKeyState benzeri */
 #define VK_TR_O    0xE4   /* ö */
 #define VK_TR_S    0xE5   /* ş */
 #define VK_TR_U    0xE6   /* ü */
+/* Called before every presented frame (not on the settings screen). */
+void plat_set_frame_hook(void (*f)(void));
+/* Light map: w x h points of r,g,b over the 640x480 picture, 256 = unchanged; NULL: off.
+ * The map is read while presenting, so it must stay valid. */
+void plat_set_light_map(const uint16_t *rgb, int w, int h);
+/* F9 saves the plain game picture (no side art, no CRT, no arrow) as a PNG in this folder. */
+void plat_set_screenshot_dir(const char *dir);
 int  plat_klavye_turkce_q(void);           /* 1: Türkçe Q düzeni (I tuşu ı yazar) */
 
 /* ---------------------------------------------------------------- zaman */

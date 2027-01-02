@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdio.h>
 
 static SDL_Window   *g_win;
 static SDL_Renderer *g_ren;
@@ -43,6 +44,7 @@ static const char *IMLEC[] = {
     "#", "##", "#o#", "#oo#", "#ooo#", "#oooo#", "#ooooo#", "#oooooo#", "#ooooooo#",
     "#oooooooo#", "#ooooo#####", "#oo#oo#", "#o# #oo#", "##  #oo#", "#    #oo#", "     #oo#", "      ##",
 };
+static int           g_shot_wanted;  /* F9: save the next frame */
 void plat_imlec_goster(int goster) { g_imlec = goster; }
 static int           g_pace60;       /* 1: sunumu zamanlayıcıyla 60 Hz'e sabitle */
 static uint64_t      g_next_ns;
@@ -85,6 +87,7 @@ static int sahte_girdi(PlatEvent *ev)
     case 'R': ev->type = PEV_MOUSEDOWN; ev->button = 2; break;
     case 'r': ev->type = PEV_MOUSEUP; ev->button = 2; break;
     case 'K': ev->type = PEV_KEYDOWN; ev->key = (int)SDL_strtol(o, NULL, 16); g_keys[ev->key & 255] = 1; break;
+    case 'S': g_shot_wanted = 1; break;   /* like F9 */
     case 'U': ev->type = PEV_KEYUP; ev->key = (int)SDL_strtol(o, NULL, 16); g_keys[ev->key & 255] = 0; break;
     case 'M': { char *e2; g_cx = (float)SDL_strtol(o, &e2, 10); g_cy = (float)SDL_strtol(e2 + 1, NULL, 10); break; }
     }
@@ -191,17 +194,71 @@ static uint32_t altin(uint32_t c)
     return 0xff000000u | (m << 16) | ((m * 200 / 255) << 8) | (m * 60 / 255);
 }
 
+static void        (*g_hook)(void);
+static const uint16_t *g_light;
+static int           g_light_w, g_light_h;
+static uint32_t      g_frame[PLAT_W * PLAT_H];
+static char          g_shot_dir[1024];
+
+void plat_set_frame_hook(void (*f)(void)) { g_hook = f; }
+void plat_set_light_map(const uint16_t *rgb, int w, int h) { g_light = rgb; g_light_w = w; g_light_h = h; }
+void plat_set_screenshot_dir(const char *dir) { SDL_strlcpy(g_shot_dir, dir ? dir : "", sizeof g_shot_dir); }
+
+/* Multiplies the frame by the light map, smoothly interpolated between its points. */
+static void apply_light(void)
+{
+    const int cw = PLAT_W / g_light_w, ch = PLAT_H / g_light_h;
+    static int row[PLAT_W][3];
+    for (int y = 0; y < PLAT_H; y++) {
+        int fy = (2 * y + 1 - ch) * 128 / ch;                 /* position between rows, 256 = one row */
+        if (fy < 0) fy = 0;
+        int y0 = fy >> 8, wy = fy & 255, y1 = y0 + 1 < g_light_h ? y0 + 1 : y0;
+        const uint16_t *a = g_light + (size_t)y0 * g_light_w * 3, *b = g_light + (size_t)y1 * g_light_w * 3;
+        for (int x = 0; x < g_light_w; x++)
+            for (int c = 0; c < 3; c++) row[x][c] = (a[x * 3 + c] * (256 - wy) + b[x * 3 + c] * wy) >> 8;
+        uint32_t *d = g_frame + (size_t)y * PLAT_W;
+        for (int x = 0; x < PLAT_W; x++) {
+            int fx = (2 * x + 1 - cw) * 128 / cw;
+            if (fx < 0) fx = 0;
+            int x0 = fx >> 8, wx = fx & 255, x1 = x0 + 1 < g_light_w ? x0 + 1 : x0;
+            uint32_t out = 0xff000000u;
+            for (int c = 0; c < 3; c++) {
+                int sh = 16 - 8 * c, k = (row[x0][c] * (256 - wx) + row[x1][c] * wx) >> 8;
+                int v = (int)((d[x] >> sh) & 255) * k >> 8;
+                out |= (uint32_t)(v > 255 ? 255 : v) << sh;
+            }
+            d[x] = out;
+        }
+    }
+}
+
+/* F9: the frame at twice its size, pixel for pixel */
+static void save_screenshot(void)
+{
+    char path[1200];
+    SDL_Time now; SDL_DateTime t;
+    if (!g_shot_dir[0] || !SDL_CreateDirectory(g_shot_dir) || !SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &t, true)) return;
+    SDL_snprintf(path, sizeof path, "%s/DX-Ball-RE-%04d%02d%02d-%02d%02d%02d-%03d.png", g_shot_dir,
+                 t.year, t.month, t.day, t.hour, t.minute, t.second, t.nanosecond / 1000000);
+    SDL_Surface *s = SDL_CreateSurfaceFrom(PLAT_W, PLAT_H, SDL_PIXELFORMAT_XRGB8888, g_frame, PLAT_W * 4);
+    SDL_Surface *big = s ? SDL_ScaleSurface(s, PLAT_W * 2, PLAT_H * 2, SDL_SCALEMODE_NEAREST) : NULL;
+    if (!big || !SDL_SavePNG(big, path)) SDL_Log("screenshot: %s", SDL_GetError());
+    SDL_DestroySurface(big); SDL_DestroySurface(s);
+}
+
 void plat_present(void)
 {
     void *p; int pitch;
     kayit_kontrol();
+    if (g_hook && !g_rgb) g_hook();
     if (SDL_getenv("DXB_FPS")) {   /* saniyedeki sunum sayısını yazar */
         static uint64_t t0; static int n;
         uint64_t t = SDL_GetTicks(); n++;
         if (!t0) t0 = t;
         if (t - t0 >= 1000) { fprintf(stderr, "[fps %llu] %d\n", (unsigned long long)t, n); n = 0; t0 = t; }
     }
-    if (SDL_LockTexture(g_tex, NULL, &p, &pitch)) {
+    p = g_frame; pitch = PLAT_W * 4;
+    {
         for (int y = 0; y < PLAT_H && g_rgb; y++)
             memcpy((uint8_t *)p + (size_t)y * pitch, g_rgb + (size_t)y * PLAT_W, PLAT_W * 4);
         for (int y = 0; y < PLAT_H && !g_rgb; y++) {
@@ -220,6 +277,7 @@ void plat_present(void)
                 else d[x] = g_lut[s[x]];
             }
         }
+        if (g_light && !g_rgb) apply_light();
         if (g_ov32 && !g_rgb) {
             for (int y = 0; y < PLAT_H; y++) {
                 uint32_t *d = (uint32_t *)((uint8_t *)p + (size_t)y * pitch);
@@ -236,6 +294,7 @@ void plat_present(void)
                 }
             }
         }
+        if (g_shot_wanted) { g_shot_wanted = 0; save_screenshot(); }
         if (g_imlec) {
             int cx = (int)g_cx, cy = (int)g_cy;
             for (int yy = 0; yy < (int)(sizeof IMLEC / sizeof IMLEC[0]); yy++)
@@ -245,7 +304,7 @@ void plat_present(void)
                     ((uint32_t *)((uint8_t *)p + (size_t)Y * pitch))[X] = IMLEC[yy][xx] == '#' ? 0xff000000u : 0xffffffffu;
                 }
         }
-        SDL_UnlockTexture(g_tex);
+        SDL_UpdateTexture(g_tex, NULL, g_frame, PLAT_W * 4);
     }
     int ow, oh;
     SDL_GetCurrentRenderOutputSize(g_ren, &ow, &oh);
@@ -522,6 +581,7 @@ int plat_poll_event(PlatEvent *ev)
                 if (!e.key.repeat) plat_toggle_fullscreen();
                 continue;
             }
+            if (e.key.key == SDLK_F9) { if (down && !e.key.repeat) g_shot_wanted = 1; continue; }   /* screenshot */
             int vk = sdl_to_vk(e.key.key);
             if (!vk) continue;
             g_keys[vk] = (uint8_t)down;
